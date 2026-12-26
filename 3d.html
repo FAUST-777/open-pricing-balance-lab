@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LINE定價試算 3D｜定價平衡點實驗室</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700&display=swap">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<style>
+:root{
+  --ground:#0A0C0F;--surface:#13161B;--surface-2:#1A1E25;--surface-3:#222731;
+  --line:#272D36;--line-soft:#1E232B;--ink:#E7EAEE;--ink-2:#BCC4CE;--muted:#838D9B;--faint:#5D6673;
+  --rev:#0E9F8C;--prof:#BA8512;--loss:#B4453A;--good:#4A9D6E;--warn:#C08A2E;--addon:#8B7CF6;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--ground);color:var(--ink);
+  font-family:"Noto Sans TC",system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;
+  font-size:14px;-webkit-font-smoothing:antialiased}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+#stage{position:fixed;inset:0}
+#labels{position:fixed;inset:0;pointer-events:none}
+
+/* HUD */
+.hud{position:fixed;top:14px;left:374px;right:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;pointer-events:none;z-index:5}
+.brand{pointer-events:auto;background:rgba(19,22,27,.86);border:1px solid var(--line);border-radius:10px;padding:10px 14px;backdrop-filter:blur(6px)}
+.brand h1{margin:0;font-family:"Noto Serif TC",serif;font-size:17px;line-height:1.2}
+.brand p{margin:3px 0 0;font-size:11px;color:var(--faint)}
+.brand a{color:var(--prof);text-decoration:none}
+.brand a:hover{text-decoration:underline}
+.kpi{background:rgba(19,22,27,.86);border:1px solid var(--line);border-radius:10px;padding:9px 14px;min-width:150px;position:relative;backdrop-filter:blur(6px)}
+.kpi::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:2px;background:var(--line);border-radius:2px}
+.kpi.rev::before{background:var(--rev)} .kpi.prof::before{background:var(--prof)}
+.kpi small{display:block;font-size:11px;color:var(--muted)}
+.kpi b{display:block;font-family:"IBM Plex Mono",monospace;font-size:19px;font-weight:600;line-height:1.3;white-space:nowrap}
+.kpi.rev b{color:var(--rev)} .kpi.prof b{color:var(--prof)} .kpi.neg b{color:var(--loss)}
+.kpi span{font-size:10.5px;color:var(--faint);font-family:"IBM Plex Mono",monospace}
+
+/* 視角切換 */
+.views{position:fixed;left:374px;bottom:14px;display:flex;gap:6px;z-index:5}
+.views button{font:inherit;font-size:12.5px;background:rgba(26,30,37,.9);color:var(--ink-2);border:1px solid var(--line);
+  border-radius:7px;padding:7px 13px;cursor:pointer}
+.views button:hover{border-color:var(--prof);color:var(--ink)}
+.views button[aria-pressed="true"]{border-color:var(--prof);color:#fff;background:var(--surface-3)}
+
+/* 診斷 */
+.insight{position:fixed;right:14px;bottom:14px;width:min(430px,calc(100vw - 400px));max-height:42vh;overflow:auto;z-index:5;
+  background:rgba(19,22,27,.9);border:1px solid var(--line);border-left:3px solid var(--prof);border-radius:0 10px 10px 0;
+  padding:12px 16px;backdrop-filter:blur(6px)}
+.insight.ok{border-left-color:var(--good)} .insight.bad{border-left-color:var(--loss)}
+.insight-l{margin:0 0 5px;font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.14em;color:var(--prof)}
+.insight.ok .insight-l{color:var(--good)} .insight.bad .insight-l{color:var(--loss)}
+.insight p{margin:0;font-size:13px;line-height:1.7;color:var(--ink-2)}
+.insight b{color:var(--ink)} .insight .mono{color:#fff}
+.insight .x{position:absolute;top:6px;right:8px;background:none;border:none;color:var(--faint);cursor:pointer;font-size:14px}
+.insight.min p{display:none}
+
+/* 左側控制欄 */
+.rail{position:fixed;left:14px;top:14px;bottom:14px;width:346px;overflow-y:auto;z-index:6;
+  background:rgba(19,22,27,.94);border:1px solid var(--line);border-radius:10px;padding:6px 16px 16px;backdrop-filter:blur(6px)}
+.rail::-webkit-scrollbar{width:6px} .rail::-webkit-scrollbar-thumb{background:var(--surface-3);border-radius:3px}
+.rail-top{display:flex;justify-content:space-between;align-items:center;padding:8px 0 10px;border-bottom:1px solid var(--line-soft)}
+.rail-top p{margin:0;font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.16em;color:var(--faint)}
+.btn{font:inherit;font-size:12px;background:var(--surface-2);color:var(--ink-2);border:1px solid var(--line);border-radius:6px;padding:5px 11px;cursor:pointer}
+.btn:hover{border-color:var(--prof);color:var(--ink)}
+details{border-bottom:1px solid var(--line-soft)}
+summary{cursor:pointer;list-style:none;padding:12px 0 8px;font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.14em;color:var(--faint)}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"▸ ";color:var(--prof)} details[open] summary::before{content:"▾ "}
+.plan{padding:9px 0;border-top:1px solid var(--line-soft)}
+.plan:first-of-type{border-top:none}
+.pn{display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin:0 0 2px;font-size:13px;color:var(--ink-2);font-weight:500}
+.pn i{width:9px;height:9px;border-radius:2px;display:inline-block;margin-right:6px;vertical-align:0}
+.pn .bill{font-size:11px;color:var(--faint);font-weight:400;margin-left:3px}
+.pn .rv{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--faint);white-space:nowrap}
+.pn .rv.pos{color:var(--good)} .pn .rv.neg{color:var(--loss)}
+.pe{margin:0 0 6px;font-family:"IBM Plex Mono",monospace;font-size:10px;color:var(--faint)}
+.pe b{color:var(--muted);font-weight:500}
+.tag{font-family:"IBM Plex Mono",monospace;font-size:9.5px;padding:1px 5px;border-radius:3px;margin-left:5px;background:rgba(192,138,46,.18);color:var(--warn)}
+.tag.down{background:rgba(74,157,110,.18);color:#6FBF91}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.duo label{display:block;font-family:"IBM Plex Mono",monospace;font-size:10px;color:var(--faint);margin-bottom:2px}
+input[type=number]{width:100%;font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums;background:var(--surface-2);
+  border:1px solid var(--line);border-radius:5px;color:var(--ink);font-size:13px;padding:4px 7px;text-align:right}
+input[type=number]:focus{outline:none;border-color:var(--prof);background:var(--surface-3)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:16px;background:transparent;cursor:pointer;display:block}
+input[type=range]::-webkit-slider-runnable-track{height:3px;background:var(--surface-3);border-radius:2px}
+input[type=range]::-moz-range-track{height:3px;background:var(--surface-3);border-radius:2px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:var(--ink-2);margin-top:-4.5px;border:none}
+input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:var(--ink-2);border:none}
+input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(186,133,18,.45)}
+.hint{margin:6px 0 4px;font-size:11px;line-height:1.55;color:var(--faint)}
+.hint b{color:var(--muted);font-weight:500}
+
+/* 3D 標籤 */
+.lbl{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--ink-2);text-align:center;white-space:nowrap;
+  text-shadow:0 1px 3px #000,0 0 8px #000;line-height:1.35}
+.lbl b{color:#fff;font-weight:600}
+.lbl .s{color:var(--faint);font-size:10px}
+.lbl.big{font-size:15px}
+.lbl.title{font-family:"Noto Serif TC",serif;font-size:16px;color:var(--ink);letter-spacing:.04em}
+.lbl .up{color:var(--warn)} .lbl .dn{color:#6FBF91} .lbl .pos{color:var(--good)} .lbl .neg{color:#D9796C}
+.lbl .rev{color:var(--rev)} .lbl .cost{color:var(--prof)}
+
+.tip{position:fixed;pointer-events:none;opacity:0;z-index:9;background:var(--surface-3);border:1px solid var(--line);
+  border-radius:7px;padding:8px 12px;font-size:12px;min-width:170px;box-shadow:0 8px 24px rgba(0,0,0,.5);transition:opacity .1s}
+.tip.on{opacity:1}
+.tip .th{font-weight:700;color:#fff;padding-bottom:5px;margin-bottom:5px;border-bottom:1px solid var(--line)}
+.tip .tr{display:flex;justify-content:space-between;gap:14px;line-height:1.7}
+.tip .tk{color:var(--muted)} .tip .tv{font-family:"IBM Plex Mono",monospace;color:var(--ink)}
+.tip .pos{color:var(--good)} .tip .neg{color:#D9796C}
+
+.rail-toggle{display:none}
+@media (max-width:860px){
+  .rail{top:auto;left:0;right:0;bottom:0;width:auto;max-height:62vh;border-radius:12px 12px 0 0;transform:translateY(105%);transition:transform .25s}
+  .rail.open{transform:none}
+  .rail-toggle{display:block;position:fixed;left:12px;bottom:12px;z-index:7;background:var(--prof);color:#0A0C0F;border:none;
+    font:inherit;font-weight:700;font-size:13px;border-radius:8px;padding:9px 14px}
+  .hud{left:10px;right:10px;top:10px;gap:6px}
+  .brand{width:100%}
+  .kpi{min-width:0;flex:1 1 calc(50% - 6px);padding:7px 11px}
+  .kpi b{font-size:15px}
+  .views{left:auto;right:10px;bottom:12px;flex-wrap:wrap;justify-content:flex-end;max-width:60vw}
+  .views button{padding:6px 9px;font-size:11.5px}
+  .insight{left:10px;right:10px;width:auto;bottom:auto;top:auto;bottom:64px;max-height:26vh}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="labels"></div>
+
+<header class="hud">
+  <div class="brand">
+    <h1>LINE定價試算 · 3D</h1>
+    <p>現有 50,000 家營收計 0，只算相對現況的變化　·　<a href="index.html">切回 2D 完整版 →</a></p>
+  </div>
+  <div class="kpi rev" id="k-rev-box"><small>專案月營收</small><b id="k-rev">—</b><span id="k-rev-s">—</span></div>
+  <div class="kpi prof" id="k-prof-box"><small>專案月結餘</small><b id="k-prof">—</b><span id="k-prof-s">—</span></div>
+  <div class="kpi"><small>專案年營收</small><b id="k-yr">—</b><span>月營收 × 12</span></div>
+  <div class="kpi"><small>打平需新店</small><b id="k-be">—</b><span id="k-be-s">—</span></div>
+</header>
+
+<button class="rail-toggle" id="railToggle" type="button">⚙ 調整參數</button>
+<form class="rail" id="rail" autocomplete="off">
+  <div class="rail-top"><p>參數｜調低店家數＝流失</p><button class="btn" id="reset" type="button">↺ 全部重置</button></div>
+  <details open><summary>① 店家數與價格</summary><div id="plans"></div>
+    <p class="hint"><b>店家數預設＝現有家數。</b>調高＝新招（按新價收）；調低＝流失（少收原價）。月費改了，留下的店續約按新價，差額即「調價增收」。</p>
+  </details>
+  <details open><summary>② 額外功能收費</summary><div id="addon"></div></details>
+  <details open><summary>③ LINE 專案成本</summary><div id="costs"></div>
+    <p class="hint"><b>GCP 機器成本</b>是要蓋過的那條線；<b>額外其他成本</b>只算新店（人力、簡訊、金流手續費等）。</p>
+  </details>
+</form>
+
+<nav class="views" aria-label="視角">
+  <button type="button" data-view="all" aria-pressed="true">總覽</button>
+  <button type="button" data-view="city" aria-pressed="false">方案城</button>
+  <button type="button" data-view="scale" aria-pressed="false">收支天平</button>
+  <button type="button" data-view="surface" aria-pressed="false">損益曲面</button>
+</nav>
+
+<aside class="insight" id="insight">
+  <button class="x" id="insX" type="button" aria-label="收合">–</button>
+  <p class="insight-l" id="insight-l">診斷</p>
+  <p id="insight-t">—</p>
+</aside>
+<div class="tip" id="tip"></div>
+
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { CSS2DRenderer, CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js";
+
+/* ════════ 資料與模型（與 index.html 同一套口徑） ════════ */
+const PLANS=[
+  {k:"xa",fam:"小資",bill:"現行價",p:2000,ex:4820},
+  {k:"xb",fam:"小資",bill:"優惠價",p:990,ex:3960},
+  {k:"bm",fam:"基本",bill:"月租",p:1500,ex:6240},
+  {k:"by",fam:"基本",bill:"年繳折月",p:1381,ex:12350},
+  {k:"am",fam:"進階",bill:"月租",p:4500,ex:3410},
+  {k:"ay",fam:"進階",bill:"年約月繳",p:4050,ex:1580},
+  {k:"an",fam:"進階",bill:"年繳折月",p:3856,ex:10870},
+  {k:"sy",fam:"專業",bill:"年約月繳",p:5600,ex:260},
+  {k:"sn",fam:"專業",bill:"年繳折月",p:4200,ex:3150},
+  {k:"mm",fam:"月繳方案",bill:"月繳",p:2000,ex:1720},
+  {k:"ym",fam:"年繳方案",bill:"年繳折月",p:1667,ex:960}
+];
+const FAM_COLOR={"小資":"#5B8DEF","基本":"#0E9F8C","進階":"#BA8512","專業":"#C2577A","月繳方案":"#7C8798","年繳方案":"#9AA5B4"};
+
+const DEFAULT={g:128500,x:0,pf:0,nf:0};
+PLANS.forEach(q=>{DEFAULT["p"+q.k]=q.p;DEFAULT["n"+q.k]=q.ex;});
+let S={...DEFAULT};
+
+function model(){
+  let N=0,lost=0,total=0,newRev=0,uplift=0,lostRev=0,exTot=0,exRev=0;
+  PLANS.forEach(q=>{
+    const n=S["n"+q.k]||0,p=S["p"+q.k]||0,p0=DEFAULT["p"+q.k],d=n-q.ex;
+    total+=n;exTot+=q.ex;exRev+=p*q.ex;
+    uplift+=(p-p0)*Math.min(n,q.ex);
+    if(d>0){N+=d;newRev+=p*d;}
+    if(d<0){lost+=-d;lostRev+=p0*-d;}
+  });
+  const addon=(S.pf||0)*(S.nf||0);
+  const mrr=uplift+newRev-lostRev+addon;
+  const varCost=S.x*N, cost=S.g+varCost, profit=mrr-cost;
+  const arpu=N>0?newRev/N:(exTot>0?exRev/exTot:0);
+  const unitCm=arpu-S.x, base=uplift-lostRev+addon, need=S.g-base;
+  const beN=unitCm>0?(need>0?need/unitCm:0):(need<=0?0:Infinity);
+  return {N,lost,total,newRev,uplift,lostRev,base,addon,mrr,exTot,varCost,cost,profit,arpu,unitCm,beN};
+}
+const contrib=q=>(S["p"+q.k]||0)*(S["n"+q.k]||0)-DEFAULT["p"+q.k]*q.ex;
+
+function nt(v){
+  if(!isFinite(v)) return "—";
+  if(Math.abs(v)<0.5) return "NT$ 0";
+  const a=Math.abs(v),s=a>=1e8?(a/1e8).toFixed(2)+" 億":Math.round(a).toLocaleString("zh-TW");
+  return (v<0?"−NT$ ":"NT$ ")+s;
+}
+const short=v=>{const a=Math.abs(v),s=v<0?"−":"";return s+(a>=1e6?(a/1e6).toFixed(1)+"M":a>=1e3?(a/1e3).toFixed(a>=1e4?0:1)+"k":Math.round(a));};
+const qty=v=>isFinite(v)?Math.round(v).toLocaleString("zh-TW"):"—";
+const $=id=>document.getElementById(id);
+const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,isFinite(v)?v:lo));
+
+/* ════════ 控制欄 ════════ */
+const LIMIT={g:[0,1e8],x:[0,1e6],pf:[0,1e6],nf:[0,1e5]};
+const RANGE_MAX={g:300000,x:10000,pf:10000,nf:600};
+function field(key,label,step,rmax){
+  return `<div><label for="${key}-n">${label}</label>
+    <input type="number" id="${key}-n" min="0" step="${step}">
+    <input type="range" id="${key}-r" min="0" max="${rmax}" step="${step}" aria-label="${label}滑桿"></div>`;
+}
+$("plans").innerHTML=PLANS.map(q=>{
+  LIMIT["p"+q.k]=[0,1e6];LIMIT["n"+q.k]=[0,1e5];
+  RANGE_MAX["p"+q.k]=12000;RANGE_MAX["n"+q.k]=Math.max(300,Math.ceil(q.ex*2/10)*10);
+  return `<div class="plan">
+    <p class="pn"><span><i style="background:${FAM_COLOR[q.fam]}"></i>${q.fam}<span class="bill">${q.bill}</span><span class="tag" id="dt-${q.k}" hidden></span></span><span class="rv" id="rv-${q.k}">—</span></p>
+    <p class="pe">現有 <b>${q.ex}</b> 家　·　原價 <b>$${q.p.toLocaleString()}</b></p>
+    <div class="duo">${field("p"+q.k,"月費 NT$",50,12000)}${field("n"+q.k,"店家數",1,RANGE_MAX["n"+q.k])}</div></div>`;
+}).join("");
+$("addon").innerHTML=`<div class="plan"><p class="pn"><span><i style="background:var(--addon)"></i>加購模組<span class="bill">選配</span></span><span class="rv" id="rv-f">—</span></p>
+  <div class="duo">${field("pf","月費 NT$",50,10000)}${field("nf","家數",1,600)}</div></div>`;
+$("costs").innerHTML=`<div class="duo" style="padding:4px 0">${field("g","GCP 機器成本／月",500,300000)}${field("x","額外成本／每家新店",50,10000)}</div>`;
+
+const KEYS=Object.keys(DEFAULT);
+const el={};
+KEYS.forEach(k=>{
+  el[k]={n:$(k+"-n"),r:$(k+"-r")};
+  const set=v=>{S[k]=Math.round(clamp(parseFloat(v),LIMIT[k][0],LIMIT[k][1]));update();};
+  el[k].r.addEventListener("input",e=>set(e.target.value));
+  el[k].n.addEventListener("input",e=>{if(e.target.value!=="")set(e.target.value);});
+  el[k].n.addEventListener("blur",()=>update());
+});
+$("reset").addEventListener("click",()=>{S={...DEFAULT};KEYS.forEach(k=>el[k].r.max=RANGE_MAX[k]);update();});
+$("railToggle").addEventListener("click",()=>$("rail").classList.toggle("open"));
+$("insX").addEventListener("click",()=>{const b=$("insight");b.classList.toggle("min");$("insX").textContent=b.classList.contains("min")?"+":"–";});
+
+function paint(){
+  KEYS.forEach(k=>{
+    if(el[k].n.value!==String(S[k])&&document.activeElement!==el[k].n) el[k].n.value=S[k];
+    if(S[k]>Number(el[k].r.max)) el[k].r.max=Math.ceil(S[k]*1.4);
+    el[k].r.value=S[k];
+  });
+  PLANS.forEach(q=>{
+    const t=$("dt-"+q.k),b=DEFAULT["p"+q.k],d=(S["p"+q.k]||0)-b;
+    if(Math.abs(d)<1){t.hidden=true;}else{
+      t.hidden=false;t.classList.toggle("down",d<0);
+      t.textContent=(d>0?"+":"−")+Math.abs(Math.round(d/b*100))+"%";
+    }
+    const c=contrib(q),r=$("rv-"+q.k);
+    r.textContent=Math.abs(c)<1?"—":nt(c);r.className="rv"+(c>0.5?" pos":c<-0.5?" neg":"");
+  });
+  const a=(S.pf||0)*(S.nf||0);$("rv-f").textContent=a>0?nt(a):"—";
+}
+
+function renderHUD(m){
+  $("k-rev").textContent=nt(m.mrr);$("k-rev-box").classList.toggle("neg",m.mrr<0);
+  const bits=[];
+  if(m.uplift!==0)bits.push("調價 "+short(m.uplift));
+  if(m.newRev>0)bits.push("新店 "+short(m.newRev));
+  if(m.lostRev>0)bits.push("流失 −"+short(m.lostRev));
+  if(m.addon>0)bits.push("加購 "+short(m.addon));
+  $("k-rev-s").textContent=bits.length?bits.join(" ＋ "):"尚未調整";
+  $("k-prof").textContent=nt(m.profit);$("k-prof-box").classList.toggle("neg",m.profit<0);
+  $("k-prof-s").textContent=m.profit>=0?"已蓋過機器開銷":"還差 "+nt(-m.profit);
+  $("k-yr").textContent=nt(m.mrr*12);
+  if(!isFinite(m.beN)){$("k-be").textContent="打不平";$("k-be-s").textContent="每家新店淨留下 ≤ 0";}
+  else{
+    const need=Math.max(0,Math.ceil(m.beN)-m.N);
+    $("k-be").textContent=qty(Math.ceil(m.beN))+" 家";
+    $("k-be-s").textContent=need>0?"還要再招 "+qty(need)+" 家":"已達標";
+  }
+}
+
+function renderInsight(m){
+  const box=$("insight");box.classList.remove("ok","bad");
+  let html="",label="診斷";
+  if(m.N<=0&&m.lost<=0&&m.uplift===0&&m.addon===0){
+    label="尚未開始試算";
+    html=`現有 50,000 家的既有營收依公司口徑計 0。<b>調高任一方案的月費，留下的店家續約就按新價收</b>，差額算進這個專案；店家數<b>調高＝新招、調低＝流失</b>。合起來要蓋過機器開銷 <span class="mono">${nt(S.g)}／月</span>。<br>右邊的天平此刻往成本那側傾斜——拉動滑桿看它翻過來。`;
+  }else if(m.profit<0){
+    box.classList.add("bad");label="還蓋不過機器開銷";
+    html=`專案月營收 <span class="mono">${nt(m.mrr)}</span>${m.uplift!==0?`（其中調價增收 <span class="mono">${nt(m.uplift)}</span>）`:""}，離機器開銷 <span class="mono">${nt(S.g)}</span> 還差 <span class="mono">${nt(-m.profit)}</span>。`;
+    if(isFinite(m.beN)&&m.unitCm>0) html+=` 以目前的新店方案組合，<b>還要再招 ${qty(Math.ceil(m.beN)-m.N)} 家</b>才打平。`;
+  }else{
+    box.classList.add("ok");label="已蓋過機器開銷";
+    if(m.uplift>=S.g&&m.N<=0&&m.lost<=0){
+      html=`<b>光靠調價就夠了</b>——現有店家續約按新價收，每月多進 <span class="mono">${nt(m.uplift)}</span>，已經蓋過機器開銷，<b>一家新店都還沒招</b>。每月淨增 <span class="mono">${nt(m.profit)}</span>。`;
+    }else{
+      const seg=[];
+      if(m.uplift!==0)seg.push("調價增收 "+nt(m.uplift));
+      if(m.newRev>0)seg.push(qty(m.N)+" 家新店 "+nt(m.newRev));
+      if(m.lostRev>0)seg.push("流失 "+qty(m.lost)+" 家 −"+nt(m.lostRev));
+      if(m.addon>0)seg.push("加購 "+nt(m.addon));
+      html=`專案月營收 <span class="mono">${nt(m.mrr)}</span>${seg.length?"（"+seg.join("、")+"）":""}，扣掉成本後每月淨增 <span class="mono">${nt(m.profit)}</span>，年化 <span class="mono">${nt(m.profit*12)}</span>。`;
+    }
+  }
+  if(m.uplift<0) html+=`<br><span style="color:var(--warn)">⚠ 有方案調降價格，現有店家營收反而<b>減少 ${nt(-m.uplift)}／月</b>。</span>`;
+  if(m.N>0&&S.x<=0) html+=`<br><span style="color:var(--warn)">⚠ 目前只扣了機器費。<b>隨家數增加的變動成本</b>（人力、簡訊、金流手續費等），填進「額外成本」才看得出真實打平家數。</span>`;
+  if(m.lost>0) html+=`<br><span style="color:var(--warn)">⚠ 模擬流失 <b>${qty(m.lost)} 家</b>，每月少收 <b>${nt(m.lostRev)}</b>。</span>`;
+  else if(m.uplift>0) html+=`<br><span style="color:var(--muted)">※ 目前假設現有店家全數接受新價、零流失；可把店家數往下調測試退訂。</span>`;
+  $("insight-l").textContent=label;$("insight-t").innerHTML=html;
+}
+
+/* ════════ 3D 場景 ════════ */
+const stage=$("stage");
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+stage.appendChild(renderer.domElement);
+const labelR=new CSS2DRenderer({element:$("labels")});
+labelR.setSize(innerWidth,innerHeight);
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x0A0C0F);
+scene.fog=new THREE.Fog(0x0A0C0F,70,150);
+const camera=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,0.1,400);
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;controls.maxPolarAngle=Math.PI*0.49;controls.minDistance=6;controls.maxDistance=120;
+
+scene.add(new THREE.HemisphereLight(0xcfd8e6,0x0a0c0f,0.9));
+const sun=new THREE.DirectionalLight(0xffffff,1.6);sun.position.set(20,40,25);scene.add(sun);
+const grid=new THREE.GridHelper(200,100,0x1E232B,0x15181D);grid.position.y=-0.01;scene.add(grid);
+
+const AREA={city:new THREE.Vector3(0,0,0),scale:new THREE.Vector3(30,0,0),surface:new THREE.Vector3(-30,0,0)};
+const labelSets={city:[],scale:[],surface:[]};
+function label(area,html,cls="lbl"){
+  const d=document.createElement("div");d.className=cls;d.innerHTML=html;
+  const o=new CSS2DObject(d);labelSets[area].push(o);return o;
+}
+const mat=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.55,metalness:.15,...o});
+
+/* ── 方案城：樓高＝月費、前方方塊＝店家 ── */
+const SP=2.5, X0=-(PLANS.length-1)*SP/2, HS=1/850;   // 每 850 元 1 單位高
+const city=new THREE.Group();city.position.copy(AREA.city);scene.add(city);
+const cityTitle=label("city","方案城<br><span class='s'>樓高＝月費　·　方塊＝店家（綠＝新招、紅＝流失）</span>","lbl title");
+cityTitle.position.set(0,10.5,-2);city.add(cityTitle);
+const towers=PLANS.map((q,i)=>{
+  const x=X0+i*SP, col=new THREE.Color(FAM_COLOR[q.fam]);
+  const mesh=new THREE.Mesh(new THREE.BoxGeometry(1.5,1,1.5),mat(col,{emissive:col,emissiveIntensity:.12}));
+  mesh.position.set(x,.5,-1.6);mesh.userData={type:"tower",q};city.add(mesh);
+  const ghost=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.62,1,1.62)),
+    new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.35}));
+  ghost.scale.y=q.p*HS;ghost.position.set(x,q.p*HS/2,-1.6);city.add(ghost);
+  const top=label("city","");city.add(top);
+  const foot=label("city",`${q.fam}<br><span class='s'>${q.bill}</span>`);foot.position.set(x,-.05,-3.1);city.add(foot);
+  return {q,mesh,ghost,top,h:q.p*HS};
+});
+const CUBE=.22, GAP=.27, COLS=7, MAXC=420;
+const cubes=new THREE.InstancedMesh(new THREE.BoxGeometry(CUBE,CUBE,CUBE),mat(0xffffff),PLANS.length*MAXC);
+cubes.instanceMatrix.setUsage(THREE.DynamicDrawUsage);city.add(cubes);
+const C_KEEP=new THREE.Color(0x6B7685),C_NEW=new THREE.Color(0x4A9D6E),C_LOST=new THREE.Color(0x5a2420);
+let cubeUnit=1;
+function layoutCubes(){
+  const m4=new THREE.Matrix4();let idx=0;
+  const maxN=Math.max(...PLANS.map(q=>Math.max(S["n"+q.k]||0,q.ex)));
+  cubeUnit=Math.max(1,Math.ceil(maxN/MAXC));
+  PLANS.forEach((q,i)=>{
+    const n=S["n"+q.k]||0,keep=Math.min(n,q.ex),add=Math.max(0,n-q.ex),lost=Math.max(0,q.ex-n);
+    const parts=[[keep,C_KEEP,1],[add,C_NEW,1],[lost,C_LOST,.55]];
+    let j=0;const x0=X0+i*SP-(COLS-1)*GAP/2;
+    parts.forEach(([cnt,c,s])=>{
+      const num=Math.ceil(cnt/cubeUnit);
+      for(let t=0;t<num&&j<MAXC;t++,j++){
+        m4.makeScale(s,s,s).setPosition(x0+(j%COLS)*GAP,CUBE*s/2,-.4+Math.floor(j/COLS)*GAP);
+        cubes.setMatrixAt(idx,m4);cubes.setColorAt(idx,c);idx++;
+      }
+    });
+  });
+  cubes.count=idx;cubes.instanceMatrix.needsUpdate=true;if(cubes.instanceColor)cubes.instanceColor.needsUpdate=true;
+}
+
+/* ── 收支天平 ── */
+const scale=new THREE.Group();scale.position.copy(AREA.scale);scene.add(scale);
+const PIV_Y=8, ARM=5.2, HANG=3.2;
+const pillarM=mat(0x2a303a,{metalness:.5,roughness:.35});
+const base=new THREE.Mesh(new THREE.CylinderGeometry(2,2.4,.5,40),pillarM);base.position.y=.25;scale.add(base);
+const pillar=new THREE.Mesh(new THREE.CylinderGeometry(.22,.3,PIV_Y,20),pillarM);pillar.position.y=PIV_Y/2;scale.add(pillar);
+const beam=new THREE.Group();beam.position.y=PIV_Y;scale.add(beam);
+beam.add(new THREE.Mesh(new THREE.BoxGeometry(ARM*2+.6,.24,.34),mat(0xBCC4CE,{metalness:.7,roughness:.25})));
+const needle=new THREE.Mesh(new THREE.ConeGeometry(.16,1.3,12),mat(0xffffff,{emissive:0xffffff,emissiveIntensity:.3}));
+needle.position.y=.75;beam.add(needle);
+const SEG={
+  L:[["GCP 機器","#BA8512"],["額外成本","#D9A441"],["流失損失","#B4453A"],["調降損失","#8E3A31"]],
+  R:[["調價增收","#E0B44A"],["新店營收","#0E9F8C"],["加購","#8B7CF6"]]
+};
+function makePan(side){
+  const g=new THREE.Group();scale.add(g);
+  g.add(new THREE.Mesh(new THREE.CylinderGeometry(2,1.7,.22,40),mat(0x3a414d,{metalness:.6,roughness:.3})));
+  const strings=new THREE.LineSegments(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0x838D9B}));
+  scale.add(strings);
+  const segs=SEG[side].map(([,c])=>{
+    const s=new THREE.Mesh(new THREE.CylinderGeometry(1.35,1.35,1,36),mat(c,{emissive:c,emissiveIntensity:.12}));
+    s.scale.y=.001;g.add(s);return {mesh:s,h:0,target:0};
+  });
+  const lab=label("scale","");g.add(lab);
+  return {g,strings,segs,lab,side};
+}
+const panL=makePan("L"),panR=makePan("R");
+const scaleTitle=label("scale","","lbl big");scaleTitle.position.set(0,PIV_Y+4.2,0);scale.add(scaleTitle);
+let tilt=0,tiltTarget=0;
+function setScale(m){
+  const L=[S.g,m.varCost,m.lostRev,Math.max(0,-m.uplift)];
+  const R=[Math.max(0,m.uplift),m.newRev,m.addon];
+  const sL=L.reduce((a,b)=>a+b,0),sR=R.reduce((a,b)=>a+b,0),mx=Math.max(sL,sR,1);
+  const u=5.5/mx;
+  panL.segs.forEach((s,i)=>s.target=L[i]*u);panR.segs.forEach((s,i)=>s.target=R[i]*u);
+  tiltTarget=clamp((sR-sL)/mx,-1,1)*0.32;
+  const rows=(arr,def)=>arr.map((v,i)=>v>0.5?`<span style="color:${def[i][1]}">■</span> ${def[i][0]} <b>${short(v)}</b>`:"").filter(Boolean).join("<br>");
+  panL.lab.element.innerHTML=`<span class="cost">成本側</span> <b>${nt(sL)}</b><br><span class="s">${rows(L,SEG.L)}</span>`;
+  panR.lab.element.innerHTML=`<span class="rev">營收側</span> <b>${nt(sR)}</b><br><span class="s">${rows(R,SEG.R)||"尚無營收"}</span>`;
+  const p=m.profit;
+  scaleTitle.element.innerHTML=`收支天平<br><span class="${p>=0?"pos":"neg"}">月結餘 <b>${nt(p)}</b></span><br><span class="s">${p>=0?"營收側較重 → 已蓋過開銷":"成本側較重 → 還蓋不過"}</span>`;
+}
+function animateScale(dt){
+  tilt+= (tiltTarget-tilt)*Math.min(1,dt*4);
+  beam.rotation.z=-tilt;
+  const c=Math.cos(tilt),s=Math.sin(tilt);
+  [[panL,-1],[panR,1]].forEach(([pan,dir])=>{
+    const ex=dir*ARM*c, ey=PIV_Y-dir*ARM*s;
+    pan.g.position.set(ex,ey-HANG,0);
+    const pts=[];[[1.8,0],[-1.8,0],[0,1.8],[0,-1.8]].forEach(([dx,dz])=>pts.push(ex,ey,0,ex+dx,ey-HANG+.1,dz));
+    pan.strings.geometry.setAttribute("position",new THREE.Float32BufferAttribute(pts,3));
+    let y=.11;
+    pan.segs.forEach(sg=>{
+      sg.h+=(sg.target-sg.h)*Math.min(1,dt*5);
+      const h=Math.max(sg.h,.001);sg.mesh.scale.y=h;sg.mesh.position.y=y+h/2;sg.mesh.visible=sg.h>.01;y+=sg.h>.01?h+.04:0;
+    });
+    pan.lab.position.set(0,y+1.1,0);
+  });
+}
+
+/* ── 損益曲面：X＝新增店家數、Z＝新店平均月費、Y＝月結餘 ── */
+const surf=new THREE.Group();surf.position.copy(AREA.surface);scene.add(surf);
+const SW=16,SD=12,SH=4.5,NX=60,NZ=44;
+const sGeo=new THREE.PlaneGeometry(SW,SD,NX,NZ);sGeo.rotateX(-Math.PI/2);
+sGeo.setAttribute("color",new THREE.Float32BufferAttribute(new Float32Array(sGeo.attributes.position.count*3),3));
+const sMesh=new THREE.Mesh(sGeo,new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.6,metalness:.05,transparent:true,opacity:.93}));
+sMesh.userData={type:"surface"};surf.add(sMesh);
+const sWire=new THREE.LineSegments(new THREE.WireframeGeometry(sGeo),new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.05}));
+surf.add(sWire);
+const zero=new THREE.Mesh(new THREE.PlaneGeometry(SW,SD).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0x838D9B,transparent:true,opacity:.07,side:THREE.DoubleSide,depthWrite:false}));
+surf.add(zero);
+surf.add(new THREE.LineSegments(new THREE.EdgesGeometry(zero.geometry),new THREE.LineBasicMaterial({color:0x5D6673})));
+const beLine=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0xE0B44A}));surf.add(beLine);
+const sliceLine=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0x2BD4BD}));surf.add(sliceLine);
+const marker=new THREE.Mesh(new THREE.SphereGeometry(.28,24,16),mat(0xffffff,{emissive:0xffffff,emissiveIntensity:.6}));surf.add(marker);
+const markerPole=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.5}));surf.add(markerPole);
+const markerLab=label("surface","");surf.add(markerLab);
+const surfTitle=label("surface","損益曲面<br><span class='s'>綠＝賺、紅＝虧　·　<span style='color:#E0B44A'>金線</span>＝打平　·　<span style='color:#2BD4BD'>青線</span>＝目前月費</span>","lbl title");
+surfTitle.position.set(0,SH+3,-SD/2);surf.add(surfTitle);
+const xTicks=[0,1,2,3,4].map(i=>{const o=label("surface","");o.position.set(-SW/2+SW*i/4,-.2,SD/2+.9);surf.add(o);return o;});
+const zTicks=[0,1,2,3,4].map(i=>{const o=label("surface","");o.position.set(SW/2+1.4,-.2,SD/2-SD*i/4);surf.add(o);return o;});
+const xName=label("surface","新增店家數 →");xName.position.set(0,-.2,SD/2+2);surf.add(xName);
+const zName=label("surface","新店平均月費 →");zName.position.set(SW/2+3.4,-.2,0);surf.add(zName);
+let SV=null;
+function setSurface(m){
+  const xMax=Math.max(m.N*1.8,isFinite(m.beN)?m.beN*1.5:0,20);
+  const aMax=Math.max(8000,Math.ceil(m.arpu*1.6/1000)*1000);
+  const P=(n,a)=>m.base+a*n-S.g-S.x*n;
+  const corners=[P(0,0),P(xMax,0),P(0,aMax),P(xMax,aMax)];
+  const pMax=Math.max(...corners.map(Math.abs),1);
+  const ys=SH/pMax;
+  const pos=sGeo.attributes.position,col=sGeo.attributes.color,c=new THREE.Color();
+  const red=new THREE.Color(0xB4453A),green=new THREE.Color(0x4A9D6E),mid=new THREE.Color(0x2a2f38);
+  for(let i=0;i<pos.count;i++){
+    const x=pos.getX(i),z=pos.getZ(i);
+    const n=(x+SW/2)/SW*xMax,a=(SD/2-z)/SD*aMax,p=P(n,a);
+    pos.setY(i,p*ys);
+    const t=Math.min(1,Math.abs(p)/pMax*1.6+.15);
+    c.copy(mid).lerp(p>=0?green:red,t);col.setXYZ(i,c.r,c.g,c.b);
+  }
+  pos.needsUpdate=true;col.needsUpdate=true;sGeo.computeVertexNormals();
+  sWire.geometry.dispose();sWire.geometry=new THREE.WireframeGeometry(sGeo);
+  const X=n=>-SW/2+n/xMax*SW, Z=a=>SD/2-a/aMax*SD;
+  // 打平線：a = x + (g − base)/n
+  const be=[];
+  for(let i=1;i<=200;i++){const n=xMax*i/200,a=S.x+(S.g-m.base)/n;if(a>=0&&a<=aMax)be.push(new THREE.Vector3(X(n),.03,Z(a)));}
+  beLine.geometry.dispose();beLine.geometry=new THREE.BufferGeometry().setFromPoints(be);beLine.visible=be.length>1;
+  const sl=[],aa=Math.min(m.arpu,aMax);
+  for(let i=0;i<=80;i++){const n=xMax*i/80;sl.push(new THREE.Vector3(X(n),P(n,aa)*ys+.04,Z(aa)));}
+  sliceLine.geometry.dispose();sliceLine.geometry=new THREE.BufferGeometry().setFromPoints(sl);
+  const my=P(m.N,aa)*ys;
+  marker.position.set(X(m.N),my+.1,Z(aa));
+  markerPole.geometry.dispose();markerPole.geometry=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(X(m.N),0,Z(aa)),marker.position.clone()]);
+  markerLab.position.set(X(m.N),my+1.2,Z(aa));
+  markerLab.element.innerHTML=`目前　新增 <b>${qty(m.N)}</b> 家 · 月費 <b>${short(m.arpu)}</b><br><span class="${m.profit>=0?"pos":"neg"}">結餘 <b>${nt(m.profit)}</b></span>`;
+  xTicks.forEach((o,i)=>o.element.innerHTML=`<span class="s">${qty(xMax*i/4)}</span>`);
+  zTicks.forEach((o,i)=>o.element.innerHTML=`<span class="s">$${short(aMax*i/4)}</span>`);
+  SV={xMax,aMax,P,ys};
+}
+
+/* ════════ 視角 ════════ */
+const VIEWS={
+  all:{pos:[0,34,52],tgt:[0,2,0]},
+  city:{pos:[0,13,21],tgt:[0,2.5,3]},
+  scale:{pos:[30,9,19],tgt:[30,5,0]},
+  surface:{pos:[-30,15,20],tgt:[-30,0,0]}
+};
+let curView="all",fly=null;
+function goView(v,instant){
+  curView=v;
+  document.querySelectorAll(".views button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.view===v)));
+  const V=VIEWS[v],narrow=innerWidth<860,k=narrow?1.45:1;
+  const tgt=new THREE.Vector3(...V.tgt),pos=new THREE.Vector3(...V.pos).sub(tgt).multiplyScalar(k).add(tgt);
+  if(instant){camera.position.copy(pos);controls.target.copy(tgt);fly=null;}
+  else fly={t:0,p0:camera.position.clone(),t0:controls.target.clone(),p1:pos,t1:tgt};
+  Object.entries(labelSets).forEach(([a,arr])=>arr.forEach(o=>{
+    const show=v==="all"?(o.element.classList.contains("title")||a==="scale"&&o===scaleTitle):a===v;
+    o.visible=show;
+  }));
+}
+document.querySelectorAll(".views button").forEach(b=>b.addEventListener("click",()=>goView(b.dataset.view)));
+
+/* ════════ 滑鼠提示 ════════ */
+const ray=new THREE.Raycaster(),mouse=new THREE.Vector2(),tip=$("tip");
+renderer.domElement.addEventListener("pointermove",e=>{
+  mouse.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);
+  ray.setFromCamera(mouse,camera);
+  const hit=ray.intersectObjects([...towers.map(t=>t.mesh),sMesh],false)[0];
+  if(!hit){tip.classList.remove("on");return;}
+  let html="";
+  if(hit.object.userData.type==="tower"){
+    const q=hit.object.userData.q,p=S["p"+q.k]||0,n=S["n"+q.k]||0,c=contrib(q);
+    html=`<div class="th">${q.fam} · ${q.bill}</div>
+      <div class="tr"><span class="tk">月費</span><span class="tv">${nt(p)} <span class="tk">(原 ${short(q.p)})</span></span></div>
+      <div class="tr"><span class="tk">店家數</span><span class="tv">${qty(n)} <span class="tk">(現有 ${q.ex})</span></span></div>
+      <div class="tr"><span class="tk">對專案貢獻</span><span class="tv ${c>0.5?"pos":c<-0.5?"neg":""}">${nt(c)}</span></div>`;
+  }else if(SV){
+    const lp=surf.worldToLocal(hit.point.clone());
+    const n=(lp.x+SW/2)/SW*SV.xMax,a=(SD/2-lp.z)/SD*SV.aMax,p=SV.P(n,a);
+    html=`<div class="th">${qty(n)} 家新店 × ${nt(a)}</div>
+      <div class="tr"><span class="tk">月結餘</span><span class="tv ${p>=0?"pos":"neg"}">${nt(p)}</span></div>`;
+  }
+  tip.innerHTML=html;tip.classList.add("on");
+  const w=tip.offsetWidth;let left=e.clientX+16;if(left+w>innerWidth-8)left=e.clientX-w-16;
+  tip.style.left=left+"px";tip.style.top=(e.clientY+14)+"px";
+});
+renderer.domElement.addEventListener("pointerleave",()=>tip.classList.remove("on"));
+
+/* ════════ 更新 ════════ */
+function update(){
+  paint();
+  const m=model();
+  renderHUD(m);renderInsight(m);
+  towers.forEach(t=>{
+    const p=S["p"+t.q.k]||0,d=p-t.q.p,n=S["n"+t.q.k]||0,dn=n-t.q.ex;
+    t.h=Math.max(p*HS,.02);
+    t.top.element.innerHTML=`<b>$${p.toLocaleString()}</b>${Math.abs(d)>=1?` <span class="${d>0?"up":"dn"}">${d>0?"▲":"▼"}${Math.abs(Math.round(d/t.q.p*100))}%</span>`:""}<br><span class="s">${qty(n)} 家${dn?` <span class="${dn>0?"pos":"neg"}">${dn>0?"+":"−"}${Math.abs(dn)}</span>`:""}</span>`;
+  });
+  layoutCubes();setScale(m);setSurface(m);
+  cityTitle.element.innerHTML=`方案城<br><span class='s'>樓高＝月費（白框＝原價）　·　方塊＝店家${cubeUnit>1?`（每格 ${cubeUnit} 家）`:""}（綠＝新招、暗紅＝流失）</span>`;
+}
+
+addEventListener("resize",()=>{
+  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);labelR.setSize(innerWidth,innerHeight);
+});
+
+const clock=new THREE.Clock();
+function loop(){
+  const dt=Math.min(clock.getDelta(),.05);
+  towers.forEach(t=>{
+    const s=t.mesh.scale.y+(t.h-t.mesh.scale.y)*Math.min(1,dt*6);
+    t.mesh.scale.y=s;t.mesh.position.y=s/2;t.top.position.set(t.mesh.position.x,s+.9,-1.6);
+  });
+  animateScale(dt);
+  if(fly){
+    fly.t=Math.min(1,fly.t+dt/1.1);const e=1-Math.pow(1-fly.t,3);
+    camera.position.lerpVectors(fly.p0,fly.p1,e);controls.target.lerpVectors(fly.t0,fly.t1,e);
+    if(fly.t>=1)fly=null;
+  }
+  controls.update();
+  renderer.render(scene,camera);labelR.render(scene,camera);
+  requestAnimationFrame(loop);
+}
+update();goView("all",true);loop();
+window.__lab={S,model,update,goView};
+</script>
+</body>
+</html>

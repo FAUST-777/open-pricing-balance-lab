@@ -1,0 +1,1513 @@
+<title>定價平衡點實驗室</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700&display=swap">
+
+<style>
+:root{
+  --ground:#0A0C0F;
+  --surface:#13161B;
+  --surface-2:#1A1E25;
+  --surface-3:#222731;
+  --line:#272D36;
+  --line-soft:#1E232B;
+  --ink:#E7EAEE;
+  --ink-2:#BCC4CE;
+  --muted:#838D9B;
+  --faint:#5D6673;
+  --rev:#0E9F8C;
+  --rev-glow:rgba(14,159,140,.14);
+  --prof:#BA8512;
+  --prof-glow:rgba(186,133,18,.14);
+  --loss:#B4453A;
+  --loss-glow:rgba(180,69,58,.10);
+  --good:#4A9D6E;
+  --warn:#C08A2E;
+}
+*{box-sizing:border-box}
+html,body{background:var(--ground)}
+body{
+  margin:0;color:var(--ink);
+  font-family:"Noto Sans TC",system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;
+  font-size:15px;line-height:1.7;-webkit-font-smoothing:antialiased;
+}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+
+.wrap{max-width:1500px;margin:0 auto;padding:0 24px 80px}
+
+/* ── masthead ── */
+header.top{
+  padding:48px 0 26px;border-bottom:1px solid var(--line);margin-bottom:28px;
+  display:flex;flex-wrap:wrap;align-items:flex-end;gap:20px 40px;justify-content:space-between;
+}
+.brand{display:flex;flex-direction:column;gap:7px}
+.eyebrow{
+  font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.2em;
+  text-transform:uppercase;color:var(--prof);margin:0;
+}
+h1{
+  font-family:"Fraunces","Noto Serif TC",Georgia,serif;
+  font-size:clamp(28px,3.6vw,40px);line-height:1.1;letter-spacing:-.015em;
+  font-weight:700;margin:0;color:var(--ink);
+}
+.sub{margin:0;color:var(--muted);font-size:14px;max-width:56ch;line-height:1.6}
+.presets{display:flex;gap:8px;flex-wrap:wrap}
+.preset{
+  font-family:"Noto Sans TC",sans-serif;font-size:12.5px;
+  background:var(--surface-2);color:var(--ink-2);
+  border:1px solid var(--line);border-radius:6px;padding:7px 14px;cursor:pointer;
+  transition:border-color .15s,color .15s,background .15s;
+}
+.preset:hover{border-color:var(--prof);color:var(--ink)}
+.preset:focus-visible{outline:2px solid var(--prof);outline-offset:2px}
+.preset[aria-pressed="true"]{background:var(--surface-3);border-color:var(--prof);color:var(--ink)}
+
+/* ── layout ── */
+.lab{display:grid;grid-template-columns:352px minmax(0,1fr);gap:24px;align-items:start}
+@media (max-width:1040px){.lab{grid-template-columns:1fr}}
+
+/* ── control rail ── */
+.rail{
+  background:var(--surface);border:1px solid var(--line);border-radius:10px;
+  padding:4px 20px 20px;position:sticky;top:18px;
+}
+@media (max-width:1040px){.rail{position:static}}
+.grp{padding:18px 0 4px;border-bottom:1px solid var(--line-soft)}
+.grp:last-child{border-bottom:none}
+.grp-h{
+  font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.16em;
+  text-transform:uppercase;color:var(--faint);margin:0 0 14px;
+}
+.ctl{margin-bottom:17px}
+.ctl:last-child{margin-bottom:6px}
+.ctl-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:7px}
+.ctl-top label{font-size:13.5px;color:var(--ink-2);font-weight:500}
+.ctl-val{display:flex;align-items:baseline;gap:4px}
+.ctl-val .u{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--faint)}
+.ctl-val input{
+  font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums;
+  background:var(--surface-2);border:1px solid var(--line);border-radius:5px;
+  color:var(--ink);font-size:13.5px;font-weight:500;
+  padding:4px 8px;width:96px;text-align:right;
+}
+.ctl-val input:focus{outline:none;border-color:var(--prof);background:var(--surface-3)}
+.ctl.hero .ctl-val input{width:104px;font-size:15px;color:#fff}
+.ctl.hero .ctl-top label{color:var(--ink);font-weight:700}
+
+input[type=range]{
+  -webkit-appearance:none;appearance:none;width:100%;height:20px;
+  background:transparent;cursor:pointer;display:block;
+}
+input[type=range]:focus{outline:none}
+input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(186,133,18,.45)}
+input[type=range]::-webkit-slider-runnable-track{height:3px;background:var(--surface-3);border-radius:2px}
+input[type=range]::-moz-range-track{height:3px;background:var(--surface-3);border-radius:2px}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;width:14px;height:14px;border-radius:50%;
+  background:var(--ink-2);margin-top:-5.5px;border:none;transition:background .15s;
+}
+input[type=range]::-moz-range-thumb{
+  width:14px;height:14px;border-radius:50%;background:var(--ink-2);border:none;
+}
+input[type=range]:hover::-webkit-slider-thumb{background:#fff}
+.ctl.hero input[type=range]::-webkit-slider-thumb{background:var(--prof);width:17px;height:17px;margin-top:-7px}
+.ctl.hero input[type=range]::-moz-range-thumb{background:var(--prof);width:17px;height:17px}
+.hint{margin:5px 0 0;font-size:11.5px;line-height:1.55;color:var(--faint)}
+.hint b{color:var(--muted);font-weight:500}
+
+/* ── results ── */
+.results{display:flex;flex-direction:column;gap:18px;min-width:0}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media (max-width:980px){.kpis{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:560px){.kpis{grid-template-columns:1fr}}
+.kpi{
+  background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px;
+  position:relative;overflow:hidden;
+}
+.kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--line)}
+.kpi.k-rev::before{background:var(--rev)}
+.kpi.k-prof::before{background:var(--prof)}
+.kpi-l{font-size:11.5px;color:var(--muted);margin:0 0 6px;letter-spacing:.02em}
+.kpi-v{
+  font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums;
+  font-size:24px;font-weight:600;line-height:1.15;margin:0;color:var(--ink);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.kpi.k-rev .kpi-v{color:var(--rev)}
+.kpi.k-prof .kpi-v{color:var(--prof)}
+.kpi.neg .kpi-v{color:var(--loss)}
+.kpi-s{font-size:11px;color:var(--faint);margin:5px 0 0;font-family:"IBM Plex Mono",monospace}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.panel-h{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  padding:16px 20px 12px;
+}
+.panel-h h2{
+  font-family:"Fraunces","Noto Serif TC",Georgia,serif;
+  font-size:16px;margin:0;font-weight:700;letter-spacing:-.01em;
+}
+.legend{display:flex;gap:16px;flex-wrap:wrap}
+.lg{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--ink-2)}
+.sw{width:16px;height:3px;border-radius:2px;flex:none}
+.sw.r{background:var(--rev)} .sw.p{background:var(--prof)}
+.sw.d{height:0;border-top:2px dashed var(--faint);width:16px}
+.chart-box{padding:0 14px 10px;position:relative}
+canvas{display:block;width:100%;height:360px;touch-action:none}
+@media (max-width:620px){canvas{height:290px}}
+.tip{
+  position:absolute;pointer-events:none;opacity:0;transition:opacity .1s;
+  background:var(--surface-3);border:1px solid var(--line);border-radius:7px;
+  padding:9px 12px;font-size:12px;min-width:150px;z-index:5;
+  box-shadow:0 8px 24px rgba(0,0,0,.5);
+}
+.tip.on{opacity:1}
+.tip .tr{display:flex;justify-content:space-between;gap:14px;line-height:1.75}
+.tip .tk{color:var(--muted)}
+.tip .tv{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums;color:var(--ink)}
+.tip .tv.r{color:var(--rev)} .tip .tv.p{color:var(--prof)} .tip .tv.n{color:var(--loss)}
+.tip .th{
+  font-family:"IBM Plex Mono",monospace;font-size:12.5px;color:#fff;font-weight:600;
+  padding-bottom:6px;margin-bottom:6px;border-bottom:1px solid var(--line);
+}
+
+/* insight */
+.insight{
+  background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--prof);
+  border-radius:0 10px 10px 0;padding:16px 20px;
+}
+.insight.ok{border-left-color:var(--good)}
+.insight.bad{border-left-color:var(--loss)}
+.insight-l{
+  font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--prof);margin:0 0 7px;
+}
+.insight.ok .insight-l{color:var(--good)} .insight.bad .insight-l{color:var(--loss)}
+.insight p{margin:0;font-size:14px;line-height:1.72;color:var(--ink-2)}
+.insight b{color:var(--ink);font-weight:700}
+.insight .mono{color:#fff}
+.jump{
+  margin-top:12px;font-family:"Noto Sans TC",sans-serif;font-size:12.5px;
+  background:var(--prof);color:#0A0C0F;border:none;border-radius:6px;
+  padding:7px 15px;cursor:pointer;font-weight:700;
+}
+.jump:hover{filter:brightness(1.12)}
+.jump:focus-visible{outline:2px solid #fff;outline-offset:2px}
+
+/* table */
+.tbl-wrap{overflow-x:auto;padding:0 20px 18px}
+table{border-collapse:collapse;width:100%;min-width:460px;font-size:13px}
+th,td{text-align:right;padding:9px 12px;border-bottom:1px solid var(--line-soft)}
+th:first-child,td:first-child{text-align:left}
+thead th{
+  font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--faint);font-weight:500;
+  border-bottom:1px solid var(--line);
+}
+tbody td{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums;color:var(--ink-2)}
+tbody td:first-child{font-family:"Noto Sans TC",sans-serif;color:var(--muted)}
+tbody tr:last-child td{border-bottom:none}
+td.pos{color:var(--good)} td.negv{color:var(--loss)}
+
+/* method */
+.method{margin-top:46px;padding-top:30px;border-top:1px solid var(--line)}
+.method h2{
+  font-family:"Fraunces","Noto Serif TC",Georgia,serif;font-size:19px;
+  margin:0 0 6px;font-weight:700;
+}
+.method .lede{color:var(--muted);font-size:13.5px;margin:0 0 24px;max-width:70ch}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(282px,1fr));gap:16px}
+.mcard{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px 20px}
+.mcard h3{font-size:14px;margin:0 0 4px;font-weight:700;color:var(--ink)}
+.mcard .tag{
+  font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--prof);margin:0 0 8px;
+}
+.mcard p{margin:0;font-size:12.8px;line-height:1.68;color:var(--muted)}
+.mcard p+p{margin-top:9px}
+.mcard code{
+  font-family:"IBM Plex Mono",monospace;font-size:11.5px;background:var(--surface-2);
+  padding:2px 6px;border-radius:4px;color:var(--ink-2);display:inline-block;margin-top:2px;
+}
+.mcard b{color:var(--ink-2);font-weight:500}
+.caveat{
+  margin-top:20px;background:var(--surface);border:1px solid var(--line);
+  border-left:3px solid var(--loss);border-radius:0 10px 10px 0;padding:16px 20px;
+}
+.caveat p{margin:0;font-size:13px;line-height:1.7;color:var(--muted)}
+.caveat p+p{margin-top:10px}
+.caveat b{color:var(--ink-2)}
+.srcs{margin-top:22px;font-size:12px;color:var(--faint);line-height:1.9}
+.srcs a{color:var(--muted);text-decoration:underline;text-underline-offset:2px}
+.srcs a:hover{color:var(--ink-2)}
+.srcs a:focus-visible{outline:2px solid var(--prof);outline-offset:2px;border-radius:2px}
+
+.plan-p{font-family:"IBM Plex Mono",monospace;font-size:10.5px;color:var(--faint);font-weight:400;margin-left:4px}
+.total-line{
+  margin:14px 0 2px;padding:11px 13px;background:var(--surface-2);border-radius:7px;
+  font-size:12.5px;color:var(--muted);text-align:center;
+}
+.total-line b{color:var(--ink);font-family:"IBM Plex Mono",monospace;font-weight:600}
+
+.base-box{
+  background:var(--surface-2);border:1px solid var(--line);border-radius:9px;
+  padding:14px 16px;margin:16px 0 0;
+}
+.bb-h{
+  margin:0;font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--faint);
+}
+.bb-v{margin:4px 0 10px;font-size:26px;font-weight:600;color:var(--ink-2);line-height:1.1}
+.bb-v span{font-size:13px;color:var(--faint);font-family:"Noto Sans TC",sans-serif;margin-left:3px}
+.bb-period{
+  margin:0 0 10px;font-family:"IBM Plex Mono",monospace;font-size:10px;
+  color:var(--faint);letter-spacing:.02em;line-height:1.5;
+}
+.bb-t{width:100%;min-width:0;border-collapse:collapse;font-size:11.5px;margin-top:4px;table-layout:fixed}
+.bb-t th{
+  text-align:left;padding:5px 0;border:none;border-bottom:1px solid var(--line);
+  font-family:"IBM Plex Mono",monospace;font-size:9.5px;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--faint);font-weight:500;
+}
+.bb-t th:last-child{text-align:right}
+.bb-t td{padding:4px 0;border:none;border-bottom:1px solid var(--line-soft);color:var(--muted);
+  word-break:break-word;line-height:1.45}
+.bb-t td:last-child{text-align:right;color:var(--ink-2);width:52px}
+.bb-t tbody tr:last-child td{border-bottom:none}
+.bb-t tfoot td{
+  border-top:1px solid var(--line);border-bottom:none;padding-top:7px;
+  color:var(--ink-2);font-weight:700;
+}
+.bb-n{margin:11px 0 0;font-size:11px;line-height:1.6;color:var(--faint);
+  padding-top:10px;border-top:1px solid var(--line)}
+.bb-n b{color:var(--muted)}
+
+.total-top{
+  background:var(--surface-2);border:1px solid var(--line);border-radius:9px;
+  padding:14px 16px;margin:16px 0 2px;text-align:center;
+}
+.tt-l{margin:0;font-size:11.5px;color:var(--muted);letter-spacing:.04em}
+.tt-v{margin:3px 0 0;font-size:30px;font-weight:600;color:var(--ink);line-height:1.1}
+.tt-s{margin:5px 0 0;font-size:11.5px;color:var(--faint);font-family:"IBM Plex Mono",monospace}
+.tt-b{
+  margin:8px 0 0;padding-top:8px;border-top:1px solid var(--line);
+  font-size:11px;color:var(--muted);font-family:"IBM Plex Mono",monospace;
+}
+.tt-b b{color:var(--ink-2);font-weight:600}
+
+.plan{padding:13px 0;border-bottom:1px solid var(--line-soft)}
+.plan:last-of-type{border-bottom:none;padding-bottom:4px}
+.plan-name{
+  margin:0 0 9px;font-size:13px;color:var(--ink-2);font-weight:500;
+  display:flex;align-items:baseline;justify-content:space-between;gap:10px;
+}
+.plan-name .bill{font-size:11px;color:var(--faint);font-weight:400;margin-left:3px}
+.plan-rev{font-size:11.5px;color:var(--faint);white-space:nowrap}
+.duo-c{position:relative}
+.rst{
+  position:absolute;top:-2px;right:0;
+  width:17px;height:17px;line-height:1;padding:0;
+  display:flex;align-items:center;justify-content:center;
+  background:rgba(74,157,110,.16);border:1px solid rgba(111,191,145,.45);
+  border-radius:4px;color:#6FBF91;font-size:10px;cursor:pointer;
+  opacity:0;pointer-events:none;
+  transition:opacity .15s,color .15s,border-color .15s,background .15s;
+}
+.rst.on{opacity:1;pointer-events:auto}
+.rst:hover{background:rgba(74,157,110,.3);border-color:#6FBF91;color:#8FD4AC}
+.rst:focus-visible{outline:2px solid #6FBF91;outline-offset:1px;opacity:1}
+.ctl-top{position:relative}
+.ctl-top .rst{position:static;margin-left:7px}
+.plan-ex{
+  margin:-4px 0 9px;font-family:"IBM Plex Mono",monospace;font-size:10px;
+  color:var(--faint);letter-spacing:.02em;
+}
+.plan-ex b{color:var(--muted);font-weight:500}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.duo-c{display:flex;flex-direction:column;gap:4px;min-width:0}
+.duo-l{
+  font-family:"IBM Plex Mono",monospace;font-size:10px;color:var(--faint);
+  letter-spacing:.06em;
+}
+.duo-c input[type=number]{
+  font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums;
+  background:var(--surface-2);border:1px solid var(--line);border-radius:5px;
+  color:var(--ink);font-size:13.5px;font-weight:500;padding:5px 8px;
+  width:100%;text-align:right;
+}
+.duo-c input[type=number]:focus{outline:none;border-color:var(--prof);background:var(--surface-3)}
+.duo-c input[type=range]{height:16px;margin-top:-1px}
+.duo-c input[type=range]::-webkit-slider-thumb{width:12px;height:12px;margin-top:-4.5px}
+.duo-c input[type=range]::-moz-range-thumb{width:12px;height:12px}
+
+.delta-tag{
+  font-family:"IBM Plex Mono",monospace;font-size:9.5px;letter-spacing:.02em;
+  padding:2px 6px;border-radius:3px;margin-left:6px;white-space:nowrap;
+  background:rgba(192,138,46,.18);color:var(--warn);font-weight:500;
+}
+.delta-tag.down{background:rgba(74,157,110,.18);color:#6FBF91}
+.cmp-h{
+  font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--faint);margin:16px 0 8px;
+}
+.cmp-h:first-child{margin-top:4px}
+.cmp-tbl td.up{color:var(--warn)}
+.cmp-tbl td.dn{color:#6FBF91}
+.cmp-tbl td.same{color:var(--faint)}
+.cmp-tbl .mult{font-size:10.5px;color:var(--faint);margin-left:3px}
+.cmp-tbl tbody td:first-child{color:var(--ink-2);white-space:nowrap}
+.cmp-note{font-size:12px;color:var(--faint);margin:14px 0 0;line-height:1.6}
+
+/* ── 市場競品 ── */
+.market{margin-top:46px;padding-top:30px;border-top:1px solid var(--line)}
+.mk-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px 18px;margin-bottom:6px}
+.market h2{
+  font-family:"Fraunces","Noto Serif TC",Georgia,serif;font-size:19px;margin:0;font-weight:700;
+}
+.asof-top{
+  font-size:10px;letter-spacing:.08em;color:var(--faint);
+  border:1px solid var(--line);border-radius:4px;padding:1px 7px;margin-left:8px;
+  text-transform:none;white-space:nowrap;
+}
+.asof{
+  font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--faint);
+  border:1px solid var(--line);border-radius:4px;padding:2px 8px;
+}
+.market .lede{color:var(--muted);font-size:13.5px;margin:0 0 22px;max-width:74ch;line-height:1.7}
+.market .lede b{color:var(--ink-2);font-weight:500}
+
+.ladder{padding:4px 20px 20px;display:flex;flex-direction:column;gap:3px}
+.lrow{display:grid;grid-template-columns:150px minmax(0,1fr) 96px;gap:14px;align-items:center;padding:4px 0}
+@media (max-width:620px){.lrow{grid-template-columns:118px minmax(0,1fr) 78px;gap:9px}}
+.lname{font-size:12.5px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lname .lb{color:var(--faint);font-size:11px}
+.ltrack{background:var(--surface-2);border-radius:3px;height:16px;position:relative;overflow:hidden}
+.lbar{position:absolute;left:0;top:0;bottom:0;background:#6B7685;border-radius:3px}
+.lrow.me .lbar{background:var(--prof)}
+.lrow.me .lname{color:var(--ink);font-weight:700}
+.lrow.free .lbar{background:var(--line);min-width:3px}
+.lval{
+  font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums;
+  font-size:12.5px;color:var(--ink-2);text-align:right;white-space:nowrap;
+}
+.lrow.me .lval{color:var(--prof);font-weight:600}
+.lgap{
+  margin:10px 20px 0;padding:11px 14px;background:var(--surface-2);
+  border-radius:7px;font-size:12.5px;color:var(--muted);line-height:1.65;
+}
+.lgap b{color:var(--ink-2)}
+
+.market table{min-width:620px}
+.market tbody td:first-child{color:var(--ink-2)}
+tr.me-row td{background:rgba(186,133,18,.07)}
+tr.me-row td:first-child{color:var(--prof);font-weight:700}
+
+.findings{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px;margin-top:20px}
+.fcard{
+  background:var(--surface);border:1px solid var(--line);border-radius:10px;
+  padding:18px 20px;border-top:2px solid var(--line);
+}
+.fcard.warn{border-top-color:var(--warn)}
+.fcard.key{border-top-color:var(--prof)}
+.fcard .fn{
+  font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--faint);margin:0 0 7px;
+}
+.fcard.warn .fn{color:var(--warn)} .fcard.key .fn{color:var(--prof)}
+.fcard h3{font-size:14.5px;margin:0 0 8px;font-weight:700;color:var(--ink);line-height:1.45}
+.fcard p{margin:0;font-size:12.8px;line-height:1.7;color:var(--muted)}
+.fcard p+p{margin-top:9px}
+.fcard b{color:var(--ink-2);font-weight:500}
+.fcard .mono{color:var(--ink-2)}
+
+.options{margin-top:20px}
+.opt-row{
+  display:grid;grid-template-columns:30px 1fr;gap:0 16px;padding:15px 0;
+  border-bottom:1px solid var(--line-soft);
+}
+.opt-row:first-of-type{border-top:1px solid var(--line-soft)}
+.opt-k{font-family:"IBM Plex Mono",monospace;font-size:13px;color:var(--prof);font-weight:600;padding-top:2px}
+.opt-row h4{margin:0 0 5px;font-size:14px;font-weight:700;color:var(--ink)}
+.opt-row p{margin:0;font-size:13px;line-height:1.68;color:var(--muted)}
+.opt-row p+p{margin-top:7px}
+.opt-row b{color:var(--ink-2)}
+.verdict{
+  display:inline-block;font-family:"IBM Plex Mono",monospace;font-size:10px;
+  letter-spacing:.08em;text-transform:uppercase;padding:2px 8px;border-radius:3px;
+  margin-left:8px;vertical-align:middle;
+}
+.v-no{background:rgba(180,69,58,.16);color:#D9796C}
+.v-maybe{background:rgba(192,138,46,.16);color:var(--warn)}
+.v-yes{background:rgba(74,157,110,.16);color:#6FBF91}
+
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div class="wrap">
+
+<header class="top">
+  <div class="brand">
+    <p class="eyebrow">OP · 訂閱損益試算　<span class="asof-top">資料期間 2026/01–11</span></p>
+    <h1>LINE定價試算</h1>
+    <p class="sub">
+      現有 <b style="color:var(--ink-2)">50,000 家</b>的營收依公司口徑計 0，這裡只算<b style="color:var(--ink-2)">相對現況的變化</b>：調價、新招、流失。
+      <strong style="color:var(--ink-2)">要回答的問題只有一個：要招到幾家，收入才蓋得過機器開銷？</strong>
+    </p>
+  </div>
+  <div class="presets" role="group" aria-label="操作">
+    <a class="preset" href="3d.html" style="text-decoration:none">◆ 3D 版</a>
+    <button class="preset" id="reset" type="button">↺ 全部重置</button>
+  </div>
+</header>
+
+<div class="lab">
+
+  <form class="rail" id="rail" autocomplete="off">
+
+    <div class="base-box">
+      <p class="bb-h">現有店家｜營收計 0</p>
+      <p class="bb-v mono">50,000 <span>家</span></p>
+      <p class="bb-period">統計期間 2026/01/01 – 11/10　·　交易明細 268,400 筆</p>
+      <table class="bb-t">
+        <thead><tr><th>方案名稱</th><th>店家數</th></tr></thead>
+        <tbody>
+        <tr><td>基本方案（年繳）</td><td class="mono">12,350</td></tr>
+        <tr><td>進階方案（年繳）</td><td class="mono">10,870</td></tr>
+        <tr><td>小資方案</td><td class="mono">8,780</td></tr>
+        <tr><td>基本方案（月租）</td><td class="mono">6,240</td></tr>
+        <tr><td>進階（月租）</td><td class="mono">3,410</td></tr>
+        <tr><td>專業方案（年繳）</td><td class="mono">3,150</td></tr>
+        <tr><td>進階（年約月繳）</td><td class="mono">1,580</td></tr>
+        <tr><td>月繳方案</td><td class="mono">1,720</td></tr>
+        <tr><td>年繳方案</td><td class="mono">960</td></tr>
+        <tr><td>進階方案（半年繳）</td><td class="mono">390</td></tr>
+        <tr><td>專業（年約月繳）</td><td class="mono">260</td></tr>
+        <tr><td>專業方案（半年繳）</td><td class="mono">170</td></tr>
+        <tr><td>基本方案（半年繳）</td><td class="mono">120</td></tr>
+        </tbody>
+        <tfoot><tr><td>合計</td><td class="mono">50,000</td></tr></tfoot>
+      </table>
+      <p class="bb-n">現況 MRR 約 <b>NT$ 1.26 億</b>（ARR 約 15.1 億），平均每家 <b>NT$ 2,515</b>。
+      <b>本試算刻意不計入</b>——公司認定已攤提於人事成本。
+      下方各方案店家數預設為現有家數：<b>調高＝新招、調低＝模擬流失</b>，只算與現況的差額能不能蓋過機器開銷。</p>
+    </div>
+
+    <div class="total-top">
+      <p class="tt-l">LINE 專案月營收</p>
+      <p class="tt-v mono" id="tt-n">—</p>
+      <p class="tt-s" id="tt-s">—</p>
+      <p class="tt-b" id="tt-b">—</p>
+    </div>
+
+    <div class="grp">
+      <p class="grp-h">① 店家數與價格｜調低＝流失</p>
+      <div class="plan">
+        <p class="plan-name"><span>小資 <span class="bill">現行價</span><span class="delta-tag" id="dt-xa" hidden></span></span><span class="plan-rev mono" id="rev-xa">—</span></p>
+        <p class="plan-ex">現有 <b>4,820</b> 家　·　原價 <b>$2,000</b></p>
+        <div class="duo">
+          <div class="duo-c">
+            <label class="duo-l" for="pxa-n">月費 NT$</label>
+            <input type="number" id="pxa-n" min="0" step="50" aria-label="小資現行價月費">
+            <input type="range" id="pxa-r" min="0" max="12000" step="50" aria-label="小資現行價月費滑桿">
+          </div>
+          <div class="duo-c">
+            <label class="duo-l" for="nxa-n">店家數</label>
+            <input type="number" id="nxa-n" min="0" step="1" aria-label="小資現行價店家數">
+            <input type="range" id="nxa-r" min="0" max="300" step="1" aria-label="小資現行價家數滑桿">
+          </div>
+        </div>
+      </div>
+      <div class="plan">
+        <p class="plan-name"><span>小資 <span class="bill">優惠價</span><span class="delta-tag" id="dt-xb" hidden></span></span><span class="plan-rev mono" id="rev-xb">—</span></p>
+        <p class="plan-ex">現有 <b>3,960</b> 家　·　原價 <b>$990</b></p>
+        <div class="duo">
+          <div class="duo-c">
+            <label class="duo-l" for="pxb-n">月費 NT$</label>
+            <input type="number" id="pxb-n" min="0" step="50" aria-label="小資優惠價月費">
+            <input type="range" id="pxb-r" min="0" max="12000" step="50" aria-label="小資優惠價月費滑桿">
+          </div>
+          <div class="duo-c">
+            <label class="duo-l" for="nxb-n">店家數</label>
+            <input type="number" id="nxb-n" min="0" step="1" aria-label="小資優惠價店家數">
+            <input type="range" id="nxb-r" min="0" max="300" step="1" aria-label="小資優惠價家數滑桿">
+          </div>
+        </div>
+      </div>
+      <div class="plan">
+        <p class="plan-name"><span>基本 <span class="bill">月租</span><span class="delta-tag" id="dt-bm" hidden></span></span><span class="plan-rev mono" id="rev-bm">—</span></p>
+        <p class="plan-ex">現有 <b>6,240</b> 家　·　原價 <b>$1,500</b></p>
+        <div class="duo">
+          <div class="duo-c">
+            <label class="duo-l" for="pbm-n">月費 NT$</label>
+            <input type="number" id="pbm-n" min="0" step="50" aria-label="基本月租月費">
+            <input type="range" id="pbm-r" min="0" max="12000" step="50" aria-label="基本月租月費滑桿">
+          </div>
+          <div class="duo-c">
+            <label class="duo-l" for="nbm-n">店家數</label>
+            <input type="number" id="nbm-n" min="0" step="1" aria-label="基本月租店家數">
+            <input type="range" id="nbm-r" min="0" max="300" step="1" aria-label="基本月租家數滑桿">
+          </div>
+        </div>
+      </div>
+      <div class="plan">
+        <p class="plan-name"><span>基本 <span class="bill">年繳折月</span><span class="delta-tag" id="dt-by" hidden></span></span><span class="plan-rev mono" id="rev-by">—</span></p>
+        <p class="plan-ex">現有 <b>12,350</b> 家　·　原價 <b>$1,381</b></p>
+        <div class="duo">
+          <div class="duo-c">
+            <label class="duo-l" for="pby-n">月費 NT$</label>
+            <input type="number" id="pby-n" min="0" step="50" aria-label="基本年繳折月月費">
+            <input type="range" id="pby-r" min="0" max="12000" step="50" aria-label="基本年繳折月月費滑桿">
+          </div>
+          <div class="duo-c">
+            <label class="duo-l" for="nby-n">店家數</label>
+            <input type="number" id="nby-n" min="0" step="1" aria-label="基本年繳折月店家數">
+            <input type="range" id="nby-r" min="0" max="300" step="1" aria-label="基本年繳折月家數滑桿">
+          </div>
+        </div>
+      </div>
+      <div class="plan">
+        <p class="plan-name"><span>進階 <span class="bill">月租</span><span class="delta-tag" id="dt-am" hidden></span></span><span class="plan-rev mono" id="rev-am">—</span></p>
+        <p class="plan-ex">現有 <b>3,410</b> 家　·　原價 <b>$4,500</b></p>
+        <div class="duo">
+          <div class="duo-c">
+            <label class="duo-l" for="pam-n">月費 NT$</label>
+            <input type="number" id="pam-n" min="0" step="50" aria-label="進階月租月費">
+            <input type="range" id="pam-r" min="0" max="12000" step="50" aria-label="進階月租月費滑桿">
+          </div>
+          <div class="duo-c">
+            <label class="duo-l" for="nam-n">店家數</label>
+            <input type="number" id="nam-n" min="0" step="1" aria-label="進階月租店家數">
+            <input type="range" id="nam-r" min="0" max="300" step="1" aria-label="進階月租家數滑桿">
+          </div>
+        </div>
+      </div>
+      <div class="plan">
+        <p class="plan-name"><span>進階 <span class="bill">年約月繳</span><span class="delta-tag" id="dt-ay" hidden></span></span><span class="plan-rev mono" id="rev-ay">—</span></p>
+        <p class="plan-ex">現有 <b>1,580</b> 家　·　原價 <b>$4,050</b></p>
+        <div class="duo">
+          <div class="duo-c">
+            <label class="duo-l" for="pay-n">月費 NT$</label>
+            <input type="number" id="pay-n" min="0" step="50" aria-label="進階年約月繳月費">
+            <input type="range" id="pay-r" min="0" max="12000" step="50" aria-label="進階年約月繳月費滑桿">
+          </div>
+          <div class="duo-c">
+            <label class="duo-l" for="nay-n">店家數</label>
+            <input type="number" id="nay-n" min="0" step="1" aria-label="進階年約月繳店家數">
+            <input type="range" id="nay-r" min="0" max="300" step="1" aria-label="進階年約月繳家數滑桿">
+          </div>
+        </div>
+      </div>
+      <div class="plan">
+        <p class="plan-name"><span>進階 <span class="bill">年繳折月</span><span class="delta-tag" id="dt-an" hidden></span></span><span class="plan-rev mono" id="rev-an">—</span></p>
+        <p class="plan-ex">現有 <b>10,870</b> 家　·　原價 <b>$3,856</b></p>
+        <div class="duo">
+          <div class="duo-c">
+            <label class="duo-l" for="pan-n">月費 NT$</label>
+            <input type="number" id="pan-n" min="0" step="50" aria-label="進階年繳折月月費">
+            <input type="range" id="pan-r" min="0" max="12000" step="50" aria-label="進階年繳折月月費滑桿">
+          </div>
+          <div class="duo-c">
+            <label class="duo-l" for="nan-n">店家數</label>
+            <input type="number" id="nan-n" min="0" step="1" aria-label="進階年繳折月店家數">
+            <input type="range" id="nan-r" min="0" max="300" step="1" aria-label="進階年繳折月家數滑桿">
+          </div>
+        </div>
+      </div>
+      <div class="plan">
+        <p class="plan-name"><span>專業 <span class="bill">年約月繳</span><span class="delta-tag" id="dt-sy" hidden></span></span><span class="plan-rev mono" id="rev-sy">—</span></p>
+        <p class="plan-ex">現有 <b>260</b> 家　·　原價 <b>$5,600</b></p>
+        <div class="duo">
+          <div class="duo-c">
+            <label class="duo-l" for="psy-n">月費 NT$</label>
+            <input type="number" id="psy-n" min="0" step="50" aria-label="專業年約月繳月費">
+            <input type="range" id="psy-r" min="0" max="12000" step="50" aria-label="專業年約月繳月費滑桿">
+          </div>
+          <div class="duo-c">
+            <label class="duo-l" for="nsy-n">店家數</label>
+            <input type="number" id="nsy-n" min="0" step="1" aria-label="專業年約月繳店家數">
+            <input type="range" id="nsy-r" min="0" max="300" step="1" aria-label="專業年約月繳家數滑桿">
+          </div>
+        </div>
+      </div>
+      <div class="plan">
+        <p class="plan-name"><span>專業 <span class="bill">年繳折月</span><span class="delta-tag" id="dt-sn" hidden></span></span><span class="plan-rev mono" id="rev-sn">—</span></p>
+        <p class="plan-ex">現有 <b>3,150</b> 家　·　原價 <b>$4,200</b></p>
+        <div class="duo">
+          <div class="duo-c">
+            <label class="duo-l" for="psn-n">月費 NT$</label>
+            <input type="number" id="psn-n" min="0" step="50" aria-label="專業年繳折月月費">
+            <input type="range" id="psn-r" min="0" max="12000" step="50" aria-label="專業年繳折月月費滑桿">
+          </div>
+          <div class="duo-c">
+            <label class="duo-l" for="nsn-n">店家數</label>
+            <input type="number" id="nsn-n" min="0" step="1" aria-label="專業年繳折月店家數">
+            <input type="range" id="nsn-r" min="0" max="300" step="1" aria-label="專業年繳折月家數滑桿">
+          </div>
+        </div>
+      </div>
+      <div class="plan">
+        <p class="plan-name"><span>月繳方案 <span class="bill">月繳</span><span class="delta-tag" id="dt-mm" hidden></span></span><span class="plan-rev mono" id="rev-mm">—</span></p>
+        <p class="plan-ex">現有 <b>1,720</b> 家　·　原價 <b>$2,000</b></p>
+        <div class="duo">
+          <div class="duo-c">
+            <label class="duo-l" for="pmm-n">月費 NT$</label>
+            <input type="number" id="pmm-n" min="0" step="50" aria-label="月繳方案月繳月費">
+            <input type="range" id="pmm-r" min="0" max="12000" step="50" aria-label="月繳方案月繳月費滑桿">
+          </div>
+          <div class="duo-c">
+            <label class="duo-l" for="nmm-n">店家數</label>
+            <input type="number" id="nmm-n" min="0" step="1" aria-label="月繳方案月繳店家數">
+            <input type="range" id="nmm-r" min="0" max="300" step="1" aria-label="月繳方案月繳家數滑桿">
+          </div>
+        </div>
+      </div>
+      <div class="plan">
+        <p class="plan-name"><span>年繳方案 <span class="bill">年繳折月</span><span class="delta-tag" id="dt-ym" hidden></span></span><span class="plan-rev mono" id="rev-ym">—</span></p>
+        <p class="plan-ex">現有 <b>960</b> 家　·　原價 <b>$1,667</b></p>
+        <div class="duo">
+          <div class="duo-c">
+            <label class="duo-l" for="pym-n">月費 NT$</label>
+            <input type="number" id="pym-n" min="0" step="50" aria-label="年繳方案年繳折月月費">
+            <input type="range" id="pym-r" min="0" max="12000" step="50" aria-label="年繳方案年繳折月月費滑桿">
+          </div>
+          <div class="duo-c">
+            <label class="duo-l" for="nym-n">店家數</label>
+            <input type="number" id="nym-n" min="0" step="1" aria-label="年繳方案年繳折月店家數">
+            <input type="range" id="nym-r" min="0" max="300" step="1" aria-label="年繳方案年繳折月家數滑桿">
+          </div>
+        </div>
+      </div>
+      <p class="hint" style="margin-top:12px"><b>店家數預設＝現有家數。</b>調高＝新招（按新價收）；<b>調低＝流失</b>（少收原價營收），可用來測試漲價後退訂的情境。調整月費時，留下來的店家續約按新價收，差額即「調價增收」。原價為交易明細推算的實際均價；半年繳 680 家另計、未列入試算。</p>
+    </div>
+
+    <div class="grp">
+      <p class="grp-h">② 額外功能收費</p>
+      <div class="plan">
+        <p class="plan-name"><span>加購模組 <span class="bill">選配</span><span class="delta-tag" id="dt-f" hidden></span></span><span class="plan-rev mono" id="rev-f">—</span></p>
+        <div class="duo">
+          <div class="duo-c">
+            <label class="duo-l" for="pf-n">月費 NT$</label>
+            <input type="number" id="pf-n" min="0" step="50" aria-label="加購模組月費">
+            <input type="range" id="pf-r" min="0" max="10000" step="50" aria-label="加購模組月費滑桿">
+          </div>
+          <div class="duo-c">
+            <label class="duo-l" for="nf-n">家數</label>
+            <input type="number" id="nf-n" min="0" step="1" aria-label="加購模組家數">
+            <input type="range" id="nf-r" min="0" max="600" step="1" aria-label="加購模組家數滑桿">
+          </div>
+        </div>
+      </div>
+      <p class="hint" id="f-hint"></p>
+    </div>
+
+    <div class="grp">
+      <p class="grp-h">③ LINE 專案成本</p>
+      <div class="ctl">
+        <div class="ctl-top">
+          <label for="g-n">GCP 機器成本／月</label>
+          <div class="ctl-val"><span class="u">NT$</span><input type="number" id="g-n" min="0" step="500"></div>
+        </div>
+        <input type="range" id="g-r" min="0" max="300000" step="500" aria-label="GCP 機器成本">
+        <p class="hint"><b>這就是要蓋過的那條線。</b>不管招幾家都要付。</p>
+      </div>
+      <div class="ctl">
+        <div class="ctl-top">
+          <label for="x-n">額外其他成本</label>
+          <div class="ctl-val"><span class="u">NT$</span><input type="number" id="x-n" min="0" step="50"></div>
+        </div>
+        <input type="range" id="x-r" min="0" max="10000" step="50" aria-label="額外其他成本">
+        <p class="hint" id="x-hint"></p>
+      </div>
+    </div>
+
+  </form>
+
+  <!-- 結果區 -->
+  <div class="results">
+
+    <div class="kpis">
+      <div class="kpi k-rev"><p class="kpi-l">專案月營收</p><p class="kpi-v mono" id="k-rev">—</p><p class="kpi-s" id="k-rev-s">—</p></div>
+      <div class="kpi k-prof" id="k-prof-box"><p class="kpi-l">專案月結餘</p><p class="kpi-v mono" id="k-prof">—</p><p class="kpi-s" id="k-prof-s">—</p></div>
+      <div class="kpi"><p class="kpi-l">專案年營收</p><p class="kpi-v mono" id="k-cm">—</p><p class="kpi-s" id="k-cm-s">—</p></div>
+    </div>
+
+    <div class="insight" id="insight">
+      <p class="insight-l" id="insight-l">診斷</p>
+      <p id="insight-t">—</p>
+      <button class="jump" id="jump" type="button">帶我到利潤最適價</button>
+    </div>
+
+    <div class="panel">
+      <div class="panel-h">
+        <h2>要招幾家新店才蓋過機器開銷</h2>
+        <div class="legend">
+          <span class="lg"><span class="sw r"></span>月營收</span>
+          <span class="lg"><span class="sw p"></span>總成本</span>
+          <span class="lg"><span class="sw d"></span>兩平點</span>
+        </div>
+      </div>
+      <div class="chart-box">
+        <canvas id="cv" role="img" aria-label="損益兩平圖。橫軸為訂閱客戶數，兩條直線分別是月營收與總成本；兩線交叉處即損益兩平客戶數，交叉點左側為虧損區（紅），右側為獲利區（綠）。"></canvas>
+        <div class="tip" id="tip" aria-hidden="true"></div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <caption class="sr">各方案客戶組合與營收（資料期間 2026/01/01–11/10）</caption>
+          <thead><tr><th scope="col">方案</th><th scope="col">月費</th><th scope="col">店家數</th><th scope="col">增減</th><th scope="col">對專案貢獻</th></tr></thead>
+          <tbody id="tb"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-h">
+        <h2>新定價比競品貴多少</h2>
+        <span class="asof">隨你調整的價格即時計算</span>
+      </div>
+      <div class="tbl-wrap">
+        <p class="cmp-h">月繳對照</p>
+        <table class="cmp-tbl">
+          <caption class="sr">OP 月繳方案與競品月繳價差</caption>
+          <thead><tr>
+            <th scope="col">競品方案</th><th scope="col">月費</th>
+            <th scope="col" id="ch-x">vs 小資</th>
+            <th scope="col" id="ch-s">vs 基本</th>
+            <th scope="col" id="ch-m">vs 進階</th>
+            <th scope="col" id="ch-d">vs 專業</th>
+          </tr></thead>
+          <tbody id="cmp-m"></tbody>
+        </table>
+
+        <p class="cmp-h">年約對照（折後月費）</p>
+        <table class="cmp-tbl">
+          <caption class="sr">OP 年約方案與競品年約價差</caption>
+          <thead><tr>
+            <th scope="col">競品方案</th><th scope="col">年約月費</th>
+            <th scope="col" id="ch-y">vs 基本年繳</th>
+            <th scope="col" id="ch-y2">vs 進階年約</th>
+            <th scope="col" id="ch-y3">vs 專業年約</th>
+          </tr></thead>
+          <tbody id="cmp-y"></tbody>
+        </table>
+
+        <p class="cmp-note">
+          正數＝你比對方貴。＊愛+1 為未稅價，含稅後約再高 5%。
+          年約對照僅列年繳桶。月繳與年繳桶混合了進階與專業方案，差額以你填的加權平均價計算。
+        </p>
+      </div>
+    </div>
+
+
+  </div>
+</div>
+
+<!-- 市場競品定價 -->
+<section class="market">
+  <div class="mk-head">
+    <h2>市場競品定價現況</h2>
+    <span class="asof">查核日 2026-11-04</span>
+  </div>
+  <p class="lede">
+    台灣社群整單系統的三家主要對手，與 OP 現行方案並列。
+    <b>這張表最該看的不是誰便宜，而是「OP 的入門價已經高過所有對手的旗艦價」</b>——
+    這決定了 LINE+1 功能該往哪個方向收費。
+  </p>
+
+  <div class="panel">
+    <div class="panel-h">
+      <h2>有效月費位階</h2>
+      <div class="legend">
+        <span class="lg"><span class="sw" style="background:var(--prof)"></span>OP</span>
+        <span class="lg"><span class="sw" style="background:#6B7685"></span>競品</span>
+      </div>
+    </div>
+    <div class="ladder">
+      <div class="lrow free">
+        <span class="lname">飛比+1 <span class="lb">免費版</span></span>
+        <span class="ltrack"><span class="lbar" style="width:0"></span></span>
+        <span class="lval">$0</span>
+      </div>
+      <div class="lrow">
+        <span class="lname">飛比+1 <span class="lb">標準版</span></span>
+        <span class="ltrack"><span class="lbar" style="width:14.3%"></span></span>
+        <span class="lval">$799</span>
+      </div>
+      <div class="lrow">
+        <span class="lname">飛比+1 <span class="lb">專業版</span></span>
+        <span class="ltrack"><span class="lbar" style="width:19.6%"></span></span>
+        <span class="lval">$1,099</span>
+      </div>
+      <div class="lrow">
+        <span class="lname">愛+1 <span class="lb">基本</span></span>
+        <span class="ltrack"><span class="lbar" style="width:20.4%"></span></span>
+        <span class="lval">$1,140*</span>
+      </div>
+      <div class="lrow">
+        <span class="lname">Buy+1 <span class="lb">年繳</span></span>
+        <span class="ltrack"><span class="lbar" style="width:23.0%"></span></span>
+        <span class="lval">$1,290</span>
+      </div>
+      <div class="lrow">
+        <span class="lname">愛+1 <span class="lb">進階</span></span>
+        <span class="ltrack"><span class="lbar" style="width:25.7%"></span></span>
+        <span class="lval">$1,440*</span>
+      </div>
+      <div class="lrow me">
+        <span class="lname">OP <span class="lb">基本</span></span>
+        <span class="ltrack"><span class="lbar" style="width:26.8%"></span></span>
+        <span class="lval">$1,500</span>
+      </div>
+      <div class="lrow me">
+        <span class="lname">OP <span class="lb">進階</span></span>
+        <span class="ltrack"><span class="lbar" style="width:72.3%"></span></span>
+        <span class="lval">$4,050</span>
+      </div>
+      <div class="lrow me">
+        <span class="lname">OP <span class="lb">專業</span></span>
+        <span class="ltrack"><span class="lbar" style="width:100%"></span></span>
+        <span class="lval">$5,600</span>
+      </div>
+    </div>
+    <p class="lgap">
+      取各家<b>年繳折後的有效月費</b>（最低可得價）。<b>＊愛+1 標示為未稅</b>，含稅後約 $1,197 與 $1,512；
+      OP 標示為含稅，故實際差距比圖上更小一些。
+      關鍵落差：<b>OP 進階（$4,050）是飛比專業版（$1,099）的 3.7 倍</b>。
+    </p>
+  </div>
+
+  <div class="panel" style="margin-top:18px">
+    <div class="panel-h"><h2>方案與收費邏輯對照</h2></div>
+    <div class="tbl-wrap">
+      <table>
+        <caption class="sr">四家社群整單系統的方案與收費邏輯比較</caption>
+        <thead>
+          <tr>
+            <th scope="col">系統 / 方案</th><th scope="col">月繳</th><th scope="col">年繳折後月費</th>
+            <th scope="col">計價單位</th><th scope="col">額外收費</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>飛比+1 免費版</td><td>$0</td><td>—</td><td>每月 30 單或 1 萬元內</td><td>—</td></tr>
+          <tr><td>飛比+1 標準版</td><td>$1,099</td><td>$799（年 $9,588）</td><td>功能分級</td><td>—</td></tr>
+          <tr><td>飛比+1 專業版</td><td>$1,399</td><td>$1,099（年 $13,188）</td><td>＋VIP分級、進銷存、發票</td><td>—</td></tr>
+          <tr><td>愛+1 基本</td><td>$3,000*</td><td>$1,140*（年 $13,680*）</td><td>功能分級</td><td>LINE 通知需買點數、功能模組加購</td></tr>
+          <tr><td>愛+1 進階</td><td>$3,600*</td><td>$1,440*（年 $17,280*）</td><td>功能分級</td><td>同上；<b>不收成交手續費</b></td></tr>
+          <tr><td>愛+1 進階 AI</td><td>—</td><td>年 $30,476*</td><td>＋AI 功能</td><td>同上</td></tr>
+          <tr><td>Buy+1 季繳</td><td>$1,590</td><td>—</td><td rowspan="2">單一方案，不分級</td><td rowspan="2">社群大套餐全含不加價</td></tr>
+          <tr><td>Buy+1 年繳</td><td>—</td><td>$1,290</td></tr>
+          <tr class="me-row"><td>OP 基本</td><td>$1,500</td><td>未提供</td><td><b>1 渠道</b>；月營業額 &lt; 50 萬</td><td>簡訊 $0.9/點</td></tr>
+          <tr class="me-row"><td>OP 進階</td><td>$4,500</td><td>$4,050（年 $48,600）</td><td><b>6 渠道</b></td><td>簡訊 $0.8/點</td></tr>
+          <tr class="me-row"><td>OP 專業</td><td>$6,600</td><td>$5,600（年 $67,200）</td><td><b>渠道無限</b></td><td>簡訊 $0.77/點</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="lgap" style="margin-bottom:18px">
+      ＊愛+1 為未稅價。四家都提供 <b>15 天免費試用</b>。
+      另有二手資料指 OP 收<b>成交手續費 1%</b>（上月各筆訂單商品小計，不含運費折扣購物金），
+      但官方定價頁未列出，<b>請內部確認後再用於對外比較</b>。
+    </p>
+  </div>
+
+
+  <div class="options">
+    <h2 style="margin:26px 0 4px;font-size:17px">四種收費結構，對照你的成本形狀</h2>
+    <p class="lede" style="margin-bottom:14px">把上面的矛盾攤開來看，只有一種結構同時成立。</p>
+
+    <div class="opt-row">
+      <span class="opt-k">A</span>
+      <div>
+        <h4>含在現有方案內，吃一個渠道名額<span class="verdict v-no">成本失控</span></h4>
+        <p>最符合市場慣例、銷售阻力最低，<b>但變動成本沒有上限</b>。
+        一個重度使用的社群客戶可能吃掉好幾個方案的毛利。</p>
+      </div>
+    </div>
+
+    <div class="opt-row">
+      <span class="opt-k">B</span>
+      <div>
+        <h4>獨立加購模組，固定月費<span class="verdict v-no">逆市場且仍失控</span></h4>
+        <p>市場上沒人這樣收（發現 03），<b>而且固定月費同樣無法對應隨用量變動的成本</b>——
+        兩個缺點都沾到了。</p>
+      </div>
+    </div>
+
+    <div class="opt-row">
+      <span class="opt-k">C</span>
+      <div>
+        <h4>純用量計費（按匯入留言數或匯入次數）<span class="verdict v-maybe">成本對得上，但難賣</span></h4>
+        <p>完美貼合成本結構，<b>但客戶無法預估帳單</b>，社群電商客群對此接受度低。
+        對手都是吃到飽，純用量制會顯得很突兀。</p>
+      </div>
+    </div>
+
+    <div class="opt-row">
+      <span class="opt-k">D</span>
+      <div>
+        <h4>方案內含基礎額度，超量按用量<span class="verdict v-yes">建議方向</span></h4>
+        <p>同時解掉兩個問題：<b>有額度所以客戶能預估、有超量計費所以成本有出口</b>。</p>
+        <p>而且你們<b>已經在用這個模式了</b>——簡訊點數（$0.77–0.9/點）就是同一套邏輯，
+        客戶熟悉、計費系統現成、業務也知道怎麼講。</p>
+        <p>具體化：各方案給不同的「每月可匯入留言數」額度，超量按則計費；
+        社群本身仍佔一個渠道名額（發現 02），升級路徑維持不變。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="caveat">
+    <p><b>用這張表之前請先確認兩件事：</b></p>
+    <p><b>①</b> 價格會變。以上為 2026-11-04 查得的公開定價，決策前請重新查證各家官網，尤其愛+1 的「原價 vs 年繳優惠」落差很大，可能是長期促銷。</p>
+    <p><b>②</b> 把變動成本量出來再定額度。每服務一家店、每處理一筆訂單的真實成本是多少——<b>這個數字沒算出來之前，任何額度設計都是猜的</b>。算出來後把它填進上面工具的「單位變動成本」，就能直接看出每個方案的貢獻邊際。</p>
+  </div>
+</section>
+
+<!-- 方法論 -->
+<section class="method">
+  <h2>這個模型背後的四套方法</h2>
+  <p class="lede">
+    工具用的是線性需求曲線（linear demand）＋ 量本利分析（CVP）。下面是定價研究的主要工具箱，以及它們各自回答什麼問題。
+  </p>
+
+  <div class="mgrid">
+    <div class="mcard">
+      <p class="tag">成本面 · 本工具採用</p>
+      <h3>量本利分析（CVP）</h3>
+      <p>把成本拆成固定與變動兩塊。<b>單位貢獻邊際 = 售價 − 單位變動成本</b>，它是每多賣一件真正留下來的錢。</p>
+      <p><code>損益兩平銷量 = 固定成本 ÷ 單位貢獻邊際</code></p>
+      <p>關鍵認知：<b>固定成本不影響最適售價</b>，只影響你要賣多少才回本。所以房租漲了不該直接反映在售價上。</p>
+    </div>
+
+    <div class="mcard">
+      <p class="tag">需求面 · 本工具採用</p>
+      <h3>價格彈性與最適加成</h3>
+      <p>彈性 ε 衡量「價格變動 1%，需求變動幾 %」。經濟學的 Lerner 加成法則指出，<b>最適加成幅度由彈性決定</b>，而且最適價一定落在需求具彈性（ε&gt;1）的區段。</p>
+      <p>本工具用線性需求 <code>Q = a − b·P</code>，由你的參考點與彈性反推 a、b，因此營收與利潤都有明確的山頂。</p>
+    </div>
+
+    <div class="mcard">
+      <p class="tag">調研法</p>
+      <h3>Van Westendorp 價格敏感度</h3>
+      <p>問受訪者四個開放題（太貴／偏貴／便宜／太便宜到懷疑品質），交叉後得到<b>可接受價格區間</b>與心理門檻。</p>
+      <p>適合新產品還沒有銷售數據時，用來決定上面那格「參考售價」該填多少。樣本約需 50–100 人。</p>
+    </div>
+
+    <div class="mcard">
+      <p class="tag">調研法</p>
+      <h3>Gabor-Granger 價格階梯</h3>
+      <p>在數個指定價位上問購買意願，直接畫出需求曲線，可估出<b>營收最大價</b>。</p>
+      <p>這是量測彈性最直接的方法——拿它的結果回填本工具的 ε，比用預設值準得多。樣本約需 200–300 人。</p>
+    </div>
+
+    <div class="mcard">
+      <p class="tag">調研法</p>
+      <h3>聯合分析（Conjoint）</h3>
+      <p>讓受訪者在「規格組合＋價格」之間取捨，可拆出每項功能的貨幣價值，是三者中資訊量最大的。</p>
+      <p>代價是設計與分析複雜，樣本約需 200–500 人。適合要決定<b>分級方案怎麼切</b>的時候。</p>
+    </div>
+
+    <div class="mcard">
+      <p class="tag">行為面</p>
+      <h3>心理定價</h3>
+      <p><b>尾數定價</b>（.99 結尾）：近期研究顯示百元級商品轉換率仍有約 8–12% 的提升。</p>
+      <p><b>錨定</b>：先出現的價格會成為判斷基準，高價選項能拉高對中價位的接受度。</p>
+      <p><b>誘餌效應</b>：加入一個刻意略遜的選項，可把選擇導向目標方案。</p>
+      <p>這些影響的是「同一個價格感覺起來多少」，<b>要疊在上面的數學結果之上，不能取代它</b>。</p>
+    </div>
+
+    <div class="mcard">
+      <p class="tag">單位經濟 · 本工具採用</p>
+      <h3>LTV 與 CAC</h3>
+      <p><b>LTV = 單位貢獻邊際 × 平均購買次數</b>。業界常用的健康基準是 <b>LTV:CAC ≥ 3:1</b>，回本期在 12 個月內。</p>
+      <p>2026 年的參考值：B2B SaaS 中位數約 4.1x，回本期中位數約 6.8 個月；前段班可達 7–12x。電商的回本期通常更短。</p>
+    </div>
+
+    <div class="mcard">
+      <p class="tag">策略面</p>
+      <h3>其他常見手法</h3>
+      <p><b>價值定價</b>：以客戶感知價值定價，而非成本加成——上限通常遠高於成本法算出來的數字。</p>
+      <p><b>分級與搭售</b>：用版本切分抓到不同支付意願的客群，比單一價格能多賺。</p>
+      <p><b>滲透 vs 吸脂</b>：低價搶市佔 vs 高價先收早期採用者，取決於你的邊際成本與競爭強度。</p>
+    </div>
+  </div>
+
+  <div class="caveat">
+    <p><b>這個工具不會幫你做的事：</b>它不知道你的真實需求曲線。所有輸出都建立在你填的彈性值之上，<b>垃圾進、垃圾出</b>。</p>
+    <p>彈性該怎麼來？由可靠到粗略依序是：<b>①</b> 自己做過 A/B 價格測試的實際數據；<b>②</b> Gabor-Granger 調研；<b>③</b> 同品類的歷史促銷反應推估；<b>④</b> 產業經驗值。民生必需品通常 0.5–1.2，一般消費品 1.5–2.5，有替代品的標準品可到 3 以上。</p>
+    <p>另外，線性需求只在<b>參考點附近</b>可信。離你實際驗證過的價位越遠，預測誤差越大——不要拿它推論十倍價的情境。</p>
+  </div>
+
+  <h2 style="margin:42px 0 4px;font-size:19px;font-family:'Fraunces','Noto Serif TC',Georgia,serif">四個決策重點</h2>
+  <p class="lede" style="margin-bottom:18px">把前面所有數字收斂成這四件事。</p>
+  <div class="findings">
+    <div class="fcard key">
+      <p class="fn">發現 01</p>
+      <h3>你不在同一個市場，別用對手的價格當錨</h3>
+      <p>三家對手的旗艦價都落在 <span class="mono">$1,099–1,440</span>，而 OP 最便宜的方案就要 <span class="mono">$1,500</span>。</p>
+      <p>加上「月營業額 50 萬」的門檻與成交手續費，你服務的是<b>品牌商與中大型賣家</b>，對手服務的是<b>個人團媽</b>。
+      LINE+1 的定價不該為了貼近對手而下修。</p>
+    </div>
+
+    <div class="fcard key">
+      <p class="fn">發現 02</p>
+      <h3>渠道數是你早就有的計價槓桿</h3>
+      <p>基本 1 渠道、進階 6 渠道、專業無限——這正是渠道管理頁顯示「最多可開渠道 4 / 6」的來源。</p>
+      <p><b>把「LINE 社群」做成新的渠道類型，它會自然吃掉一個名額。</b>基本方案用戶想加就得升級，
+      升級路徑不用另外設計，而且客戶早就理解這套邏輯。</p>
+    </div>
+
+    <div class="fcard warn">
+      <p class="fn">發現 03</p>
+      <h3>沒有一家對「社群」單獨收費</h3>
+      <p>飛比免費版就綁 1 個社群、付費版無限；Buy+1 的「社群大套餐」把 FB 社團／粉專／LINE 群組／Telegram <b>全包不加價</b>。</p>
+      <p>所以<b>若把 LINE 社群做成獨立加購模組，你會是市場上唯一這樣收的</b>。
+      銷售端會被拿來當攻擊點，要有準備好的說法。</p>
+    </div>
+
+    <div class="fcard warn">
+      <p class="fn">發現 04 · 核心矛盾</p>
+      <h3>變動成本決定能不能無限制全包</h3>
+      <p>對手走 selfbot 自動化或連結式收單，<b>邊際成本趨近於零</b>，所以能無限制全包。</p>
+      <p>如果功能需要<b>隨用量線性增加的變動成本</b>（例如人力處理），
+      <b>用純訂閱制吸收它，等於賣得越多虧越多</b>，這正是上面工具裡「貢獻邊際為負」的情境。</p>
+    </div>
+  </div>
+
+  <div class="srcs">
+    參考：
+    <a href="https://web.mit.edu/rpindyck/www/Courses/Pricing.pdf">MIT Sloan — Pricing（Pindyck 課程講義）</a>　·
+    <a href="https://en.wikipedia.org/wiki/Lerner_index">Lerner index</a>　·
+    <a href="https://en.wikipedia.org/wiki/Cost%E2%80%93volume%E2%80%93profit_analysis">Cost–volume–profit analysis</a>　·
+    <a href="https://www.quirks.com/articles/a-look-at-three-survey-based-methods-for-pricing-research">Quirk's — 三種調研法比較</a>　·
+    <a href="https://www.lab42.com/blog/strategic-pricing-research-van-westendorp-gabor-granger-conjoint">Lab42 — Van Westendorp / Gabor-Granger / Conjoint</a>　·
+    <a href="https://en.wikipedia.org/wiki/Psychological_pricing">Psychological pricing</a>　·
+    <a href="https://www.gsquaredcfo.com/blog/saas-unit-economics">SaaS unit economics 基準</a>
+  </div>
+</section>
+
+</div>
+
+<script>
+(function(){
+"use strict";
+
+/* 月費預設＝OP 官網公告價（2026-11 查核），皆可調整 */
+/* 月費＝2026-11-10 交易資料實際均價；店家數預設＝現有家數（調低＝流失） */
+var PLANS=[
+  {k:"xa",name:"小資 · 現行價",p:2000,n:0,ex:4820},
+  {k:"xb",name:"小資 · 優惠價",p:990,n:0,ex:3960},
+  {k:"bm",name:"基本 · 月租",p:1500,n:0,ex:6240},
+  {k:"by",name:"基本 · 年繳折月",p:1381,n:0,ex:12350},
+  {k:"am",name:"進階 · 月租",p:4500,n:0,ex:3410},
+  {k:"ay",name:"進階 · 年約月繳",p:4050,n:0,ex:1580},
+  {k:"an",name:"進階 · 年繳折月",p:3856,n:0,ex:10870},
+  {k:"sy",name:"專業 · 年約月繳",p:5600,n:0,ex:260},
+  {k:"sn",name:"專業 · 年繳折月",p:4200,n:0,ex:3150},
+  {k:"mm",name:"月繳方案 · 月繳",p:2000,n:0,ex:1720},
+  {k:"ym",name:"年繳方案 · 年繳折月",p:1667,n:0,ex:960}
+];
+
+/* 競品定價（2026-11-04 官網查核）。* 標示為未稅 */
+var COMP_M=[
+  {n:"飛比+1 標準版", p:1099},
+  {n:"飛比+1 專業版", p:1399},
+  {n:"Buy+1 季繳",    p:1590},
+  {n:"愛+1 基本",     p:3000, tax:1},
+  {n:"愛+1 進階",     p:3600, tax:1}
+];
+var COMP_Y=[
+  {n:"飛比+1 標準版", p:799},
+  {n:"飛比+1 專業版", p:1099},
+  {n:"愛+1 基本",     p:1140, tax:1},
+  {n:"Buy+1 年繳",    p:1290},
+  {n:"愛+1 進階",     p:1440, tax:1}
+];
+
+var DEFAULT={g:128500,x:0,pf:0,nf:0};
+PLANS.forEach(function(q){ DEFAULT["p"+q.k]=q.p; DEFAULT["n"+q.k]=q.ex; });
+var S=Object.assign({},DEFAULT);
+
+/* 價格鍵 p*／人數鍵 n*／其他 */
+var PK=PLANS.map(function(q){return "p"+q.k;}).concat(["pf"]);
+var NK=PLANS.map(function(q){return "n"+q.k;}).concat(["nf"]);
+var KEYS=PK.concat(NK,["g","x"]);
+var LIMIT={g:[0,1e8],x:[0,1e6]};
+PK.forEach(function(q){ LIMIT[q]=[0,1e6]; });
+NK.forEach(function(q){ LIMIT[q]=[0,1e5]; });
+
+var el={};
+KEYS.forEach(function(q){ el[q]={n:document.getElementById(q+"-n"),r:document.getElementById(q+"-r")}; });
+PLANS.forEach(function(q){ var r=el["n"+q.k].r; r.setAttribute("max",Math.max(300,Math.ceil(q.ex*2/10)*10)); r.max=r.getAttribute("max"); });
+
+function clampNum(v,lo,hi){ v=isFinite(v)?v:lo; return Math.min(hi,Math.max(lo,v)); }
+
+/* ── 模型 ── */
+function model(){
+  // 每方案對專案的貢獻＝新價×店家數 − 原價×現有家數（現況營收依公司口徑計 0）
+  var N=0,lost=0,total=0,newRev=0,uplift=0,lostRev=0,exTot=0,exRev=0;
+  PLANS.forEach(function(q){
+    var n=S["n"+q.k]||0, p=S["p"+q.k]||0, p0=DEFAULT["p"+q.k], d=n-q.ex;
+    total+=n; exTot+=q.ex; exRev+=p*q.ex;
+    uplift+=(p-p0)*Math.min(n,q.ex);      // 留下來的店續約按新價，差額即增收
+    if(d>0){ N+=d; newRev+=p*d; }         // 新招
+    if(d<0){ lost+=-d; lostRev+=p0*-d; }  // 流失：少收原價營收
+  });
+  var addon=(S.pf||0)*(S.nf||0);
+  var mrr=uplift+newRev-lostRev+addon;
+  var varCost=S.x*N;                      // 額外成本只算新店（現有店不是本專案負擔）
+  var cost=S.g+varCost;
+  var profit=mrr-cost;
+  var arpu=N>0?newRev/N:(exTot>0?exRev/exTot:0);  // 新店平均月費；尚未新招時以現行價加權平均估
+  var unitCm=arpu-S.x;
+  var base=uplift-lostRev+addon;          // 不含新店時的專案營收
+  var need=S.g-base;                      // 新店要補的缺口
+  var beN=unitCm>0?(need>0?need/unitCm:0):(need<=0?0:Infinity);
+  return {N:N,lost:lost,total:total,newRev:newRev,uplift:uplift,lostRev:lostRev,base:base,addon:addon,mrr:mrr,exTot:exTot,
+          varCost:varCost,cost:cost,profit:profit,arpu:arpu,unitCm:unitCm,beN:beN};
+}
+
+function nt(v){
+  if(!isFinite(v)) return "—";
+  if(Math.abs(v)<0.5) return "NT$ 0";
+  var a=Math.abs(v),s=a>=1e8?(a/1e8).toFixed(2)+" 億":Math.round(a).toLocaleString("zh-TW");
+  return (v<0?"−NT$ ":"NT$ ")+s;
+}
+function qty(v){ return isFinite(v)?Math.round(v).toLocaleString("zh-TW"):"—"; }
+function pct(v){ return (isFinite(v)?(v*100).toFixed(1):"—")+"%"; }
+
+var cv=document.getElementById("cv"),ctx=cv.getContext("2d");
+var tip=document.getElementById("tip");
+var view=null,hoverX=null;
+
+function paint(){
+  KEYS.forEach(function(q){
+    if(el[q].n.value!==String(S[q])) el[q].n.value=S[q];
+    if(S[q]>Number(el[q].r.max)) el[q].r.max=Math.ceil(S[q]*1.4);
+    el[q].r.value=S[q];
+  });
+}
+
+function renderKPI(m){
+  document.getElementById("tt-n").textContent=nt(m.mrr);
+  var bits=[];
+  if(m.uplift!==0) bits.push("調價 "+nt(m.uplift));
+  if(m.newRev>0)   bits.push("新店 "+nt(m.newRev));
+  if(m.lostRev>0)  bits.push("流失 −"+nt(m.lostRev));
+  if(m.addon>0)    bits.push("加購 "+nt(m.addon));
+  document.getElementById("tt-s").textContent=
+    bits.length?bits.join("　＋　"):"調整月費或家數開始試算";
+  document.getElementById("tt-b").innerHTML=
+    "店家 <b>"+qty(m.total)+"</b> 家（新增 <b>"+qty(m.N)+"</b>・流失 <b>"+qty(m.lost)+"</b>）　·　加購 <b>"+qty(S.nf||0)+"</b> 家";
+
+  document.getElementById("k-rev").textContent=nt(m.mrr);
+  document.getElementById("k-rev").parentElement.classList.toggle("neg",m.mrr<0);
+  var parts=[];
+  if(m.uplift!==0) parts.push("調價 "+nt(m.uplift));
+  if(m.newRev>0)   parts.push("新店 "+nt(m.newRev));
+  if(m.lostRev>0)  parts.push("流失 −"+nt(m.lostRev));
+  if(m.addon>0)    parts.push("加購 "+nt(m.addon));
+  document.getElementById("k-rev-s").textContent=parts.length?parts.join(" ＋ "):"尚未調整";
+
+  document.getElementById("k-prof").textContent=nt(m.profit);
+  document.getElementById("k-prof-box").classList.toggle("neg",m.profit<0);
+  document.getElementById("k-prof-s").textContent=
+    m.profit>=0?"已蓋過機器開銷":"距離蓋過機器開銷 "+nt(-m.profit);
+  document.getElementById("k-cm").textContent=nt(m.mrr*12);
+  document.getElementById("k-cm-s").textContent="專案月營收 × 12";
+
+  PLANS.forEach(function(q){
+    var p=S["p"+q.k]||0, n=S["n"+q.k]||0;
+    var tot=p*n-DEFAULT["p"+q.k]*q.ex;
+    var e=document.getElementById("rev-"+q.k);
+    if(e) e.textContent = (Math.abs(tot)<1)?"—":nt(tot);
+  });
+  var ef=document.getElementById("rev-f"); if(ef) ef.textContent=m.addon>0?nt(m.addon):"—";
+}
+
+function renderInsight(m){
+  var box=document.getElementById("insight"),lab=document.getElementById("insight-l"),
+      txt=document.getElementById("insight-t"),jump=document.getElementById("jump");
+  box.className="insight"; jump.style.display="none";
+  var html="",label="診斷";
+
+  if(m.N<=0&&m.lost<=0&&m.uplift===0&&m.addon===0){
+    label="尚未開始試算";
+    html="現有 50,000 家的既有營收依公司口徑計 0（其中 "+qty(m.exTot)+" 家可試算調價）。"+
+         "<b>調高任一方案的月費，留下來的店家續約時就會按新價收</b>，差額算進這個專案；"+
+         "店家數<b>調高＝新招、調低＝流失</b>。合起來要蓋過機器開銷 <span class='mono'>"+nt(S.g)+"／月</span>。";
+  } else if(m.profit<0){
+    box.className="insight bad"; label="還蓋不過機器開銷";
+    html="專案月營收 <span class='mono'>"+nt(m.mrr)+"</span>"+
+         (m.uplift!==0?("（其中調價增收 <span class='mono'>"+nt(m.uplift)+"</span>）"):"")+
+         "，離機器開銷 <span class='mono'>"+nt(S.g)+"</span> 還差 <span class='mono'>"+nt(-m.profit)+"</span>。";
+    if(isFinite(m.beN)&&m.unitCm>0)
+      html+=" 以目前的新店方案組合，<b>還要再招 "+qty(Math.ceil(m.beN)-m.N)+" 家</b>才打平。";
+  } else {
+    box.className="insight ok"; label="已蓋過機器開銷";
+    if(m.uplift>=S.g&&m.N<=0&&m.lost<=0){
+      html="<b>光靠調價就夠了</b>——已列入的 "+qty(m.exTot)+" 家續約按新價收，每月多進 <span class='mono'>"+
+           nt(m.uplift)+"</span>，已經蓋過機器開銷 <span class='mono'>"+nt(S.g)+
+           "</span>，<b>一家新店都還沒招</b>。每月淨增 <span class='mono'>"+nt(m.profit)+"</span>。";
+    } else {
+      html="專案月營收 <span class='mono'>"+nt(m.mrr)+"</span>";
+      var seg=[];
+      if(m.uplift!==0) seg.push("調價增收 "+nt(m.uplift));
+      if(m.newRev>0) seg.push(qty(m.N)+" 家新店 "+nt(m.newRev));
+      if(m.lostRev>0) seg.push("流失 "+qty(m.lost)+" 家 −"+nt(m.lostRev));
+      if(m.addon>0) seg.push("加購 "+nt(m.addon));
+      if(seg.length) html+="（"+seg.join("、")+"）";
+      html+="，扣掉成本後每月淨增 <span class='mono'>"+nt(m.profit)+
+            "</span>，年化 <span class='mono'>"+nt(m.profit*12)+"</span>。";
+    }
+  }
+  if(m.uplift<0){
+    html+="<br><br><span style='color:var(--warn)'>⚠ 目前有方案調降價格，"+
+          "現有店家的營收反而<b>減少 "+nt(-m.uplift)+"／月</b>。</span>";
+  }
+  if(m.N>0&&S.x<=0){
+    html+="<br><br><span style='color:var(--warn)'>⚠ 目前只扣了機器費。"+
+          "<b>隨家數增加的變動成本</b>（人力、簡訊、金流手續費等）"+
+          "填進「額外其他成本」才看得出真實的打平家數。</span>";
+  }
+  if(m.lost>0){
+    html+="<br><br><span style='color:var(--warn)'>⚠ 模擬流失 <b>"+qty(m.lost)+" 家</b>，每月少收 <b>"+nt(m.lostRev)+
+          "</b>；這個缺口要靠調價或新店補回來。</span>";
+  } else if(m.uplift>0){
+    html+="<br><br><span style='color:var(--muted)'>※ 目前假設現有店家<b>全數接受新價、零流失</b>。"+
+          "可把各方案店家數往下調，測試漲價後退訂的情境。</span>";
+  }
+  lab.textContent=label; txt.innerHTML=html;
+}
+
+/* ── 方案標題的「比原本貴多少」標籤 ── */
+function renderDeltaTags(){
+  PLANS.concat([{k:"f"}]).forEach(function(q){
+    var box=document.getElementById("dt-"+q.k); if(!box) return;
+    var base=DEFAULT["p"+q.k], now=S["p"+q.k]||0, d=now-base;
+    if(!base && !now){ box.hidden=true; return; }
+    if(Math.abs(d)<1){ box.hidden=true; return; }
+    box.hidden=false;
+    box.classList.toggle("down",d<0);
+    var up=d>0;
+    box.textContent=(up?"比原本貴 ":"比原本便宜 ")+Math.abs(Math.round(d)).toLocaleString("zh-TW")
+      +(base>0?("（"+(up?"+":"−")+Math.abs(Math.round(d/base*100))+"%）"):"");
+  });
+}
+
+/* ── 比競品貴多少 ── */
+function renderCompare(){
+  function cell(opP,cp){
+    if(!opP) return "<td class='same'>—</td>";
+    var d=opP-cp, mult=cp>0?opP/cp:0;
+    if(Math.abs(d)<1) return "<td class='same'>持平</td>";
+    var cls=d>0?"up":"dn", sign=d>0?"+":"−";
+    return "<td class='"+cls+"'>"+sign+Math.abs(Math.round(d)).toLocaleString("zh-TW")+
+           "<span class='mult'>"+mult.toFixed(1)+"×</span></td>";
+  }
+  function fill(id,list,cols){
+    var tb=document.getElementById(id); if(!tb) return;
+    tb.innerHTML="";
+    list.forEach(function(c){
+      var tr=document.createElement("tr");
+      var html="<td>"+c.n+(c.tax?"<span class='mult'>*</span>":"")+"</td><td>"+nt(c.p)+"</td>";
+      cols.forEach(function(k){ html+=cell(S["p"+k]||0,c.p); });
+      tr.innerHTML=html; tb.appendChild(tr);
+    });
+  }
+  fill("cmp-m",COMP_M,["xa","bm","am","sm"]);
+  fill("cmp-y",COMP_Y,["by","ay","sy"]);
+  [["ch-x","xa","vs 小資"],["ch-s","bm","vs 基本"],["ch-m","am","vs 進階"],["ch-d","sm","vs 專業"],
+   ["ch-y","by","vs 基本年繳"],["ch-y2","ay","vs 進階年約"],["ch-y3","sy","vs 專業年約"]].forEach(function(r){
+    var h=document.getElementById(r[0]); if(!h) return;
+    h.textContent=r[2]+" "+nt(S["p"+r[1]]||0).replace("NT$ ","$");
+  });
+}
+
+function renderTables(m){
+  var tb=document.getElementById("tb"); tb.innerHTML="";
+  function sgn(v){ return v>0?"+"+qty(v):v<0?"−"+qty(-v):"—"; }
+  PLANS.forEach(function(q){
+    var p=S["p"+q.k]||0,n=S["n"+q.k]||0,d=n-q.ex,rev=p*n-DEFAULT["p"+q.k]*q.ex;
+    var tr=document.createElement("tr");
+    tr.innerHTML="<td>"+q.name+"</td><td>"+nt(p)+"</td><td>"+qty(n)+"</td>"+
+      "<td class='"+(d>0?"pos":d<0?"negv":"")+"'>"+sgn(d)+"</td>"+
+      "<td class='"+(rev>0.5?"pos":rev<-0.5?"negv":"")+"'>"+nt(rev)+"</td>";
+    tb.appendChild(tr);
+  });
+  if(m.addon>0){
+    var tr2=document.createElement("tr");
+    tr2.innerHTML="<td>加購模組</td><td>"+nt(S.pf)+"</td><td>"+qty(S.nf)+"</td>"+
+      "<td>"+(m.total>0?pct(S.nf/m.total)+" 滲透":"—")+"</td><td>"+nt(m.addon)+"</td>";
+    tb.appendChild(tr2);
+  }
+  var tr3=document.createElement("tr");
+  tr3.style.borderTop="1px solid var(--line)";
+  tr3.innerHTML="<td><b>合計</b></td><td>—</td><td><b>"+qty(m.total)+"</b></td><td>"+sgn(m.total-m.exTot)+"</td>"+
+    "<td class='"+(m.mrr<-0.5?"negv":"pos")+"'><b>"+nt(m.mrr)+"</b></td>";
+  tb.appendChild(tr3);
+
+}
+
+function drawChart(m){
+  var dpr=window.devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;
+  cv.width=Math.round(w*dpr); cv.height=Math.round(h*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,w,h);
+  var padL=72,padR=22,padT=22,padB=40,iw=w-padL-padR,ih=h-padT-padB;
+  if(iw<=10||ih<=10) return;
+
+  var xMax=Math.max(m.N*1.8, isFinite(m.beN)?m.beN*1.5:0, 10);
+  var R=function(n){ return m.base+m.arpu*n; };
+  var C=function(n){ return S.g+S.x*n; };
+  var yHi=Math.max(R(xMax),C(xMax))*1.08; if(yHi<=0) yHi=1;
+  var yLo=Math.min(0,R(0)*1.08);
+  var X=function(n){ return padL+n/xMax*iw; };
+  var Y=function(v){ return padT+(1-(v-yLo)/(yHi-yLo))*ih; };
+
+  var cs=getComputedStyle(document.documentElement);
+  var cLine=cs.getPropertyValue("--line").trim(),cFaint=cs.getPropertyValue("--faint").trim(),
+      cMuted=cs.getPropertyValue("--muted").trim(),cRev=cs.getPropertyValue("--rev").trim(),
+      cCost=cs.getPropertyValue("--prof").trim(),cSurf=cs.getPropertyValue("--surface").trim();
+
+  var beX=isFinite(m.beN)?Math.min(m.beN,xMax):xMax;
+  ctx.save(); ctx.beginPath();
+  ctx.moveTo(X(0),Y(R(0))); ctx.lineTo(X(xMax),Y(R(xMax)));
+  ctx.lineTo(X(xMax),Y(C(xMax))); ctx.lineTo(X(0),Y(C(0))); ctx.closePath(); ctx.clip();
+  ctx.fillStyle="rgba(180,69,58,.10)"; ctx.fillRect(padL,padT,X(beX)-padL,ih);
+  ctx.fillStyle="rgba(74,157,110,.12)"; ctx.fillRect(X(beX),padT,padL+iw-X(beX),ih);
+  ctx.restore();
+
+  ctx.font='500 10.5px "IBM Plex Mono",monospace';
+  ctx.textAlign="right"; ctx.textBaseline="middle";
+  for(var g=0;g<=5;g++){
+    var v=yLo+(yHi-yLo)*g/5,yy=Y(v);
+    ctx.strokeStyle=cLine; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(padL,Math.round(yy)+.5); ctx.lineTo(padL+iw,Math.round(yy)+.5); ctx.stroke();
+    ctx.fillStyle=cFaint;
+    var av=Math.abs(v),sg=v<0?"−":"";
+    ctx.fillText(sg+(av>=1e6?(av/1e6).toFixed(1)+"M":av>=1e3?Math.round(av/1e3)+"k":Math.round(av)),padL-9,yy);
+  }
+  ctx.textAlign="center"; ctx.textBaseline="top"; ctx.fillStyle=cFaint;
+  for(var t=0;t<=4;t++){ var nv=xMax*t/4; ctx.fillText(Math.round(nv).toLocaleString("zh-TW"),X(nv),padT+ih+9); }
+  ctx.fillStyle=cMuted; ctx.textAlign="left"; ctx.fillText("LINE 專案新增店家數（家）",padL,padT+ih+25);
+
+  function line(fn,color){
+    ctx.strokeStyle=color; ctx.lineWidth=2; ctx.lineCap="round";
+    ctx.beginPath(); ctx.moveTo(X(0),Y(fn(0))); ctx.lineTo(X(xMax),Y(fn(xMax))); ctx.stroke();
+  }
+  line(C,cCost); line(R,cRev);
+
+  function vline(n,color,dash,label,top){
+    if(!isFinite(n)||n<0||n>xMax) return;
+    var xx=Math.round(X(n))+.5;
+    ctx.save(); ctx.setLineDash(dash||[]); ctx.strokeStyle=color; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(xx,padT); ctx.lineTo(xx,padT+ih); ctx.stroke(); ctx.restore();
+    if(label){
+      ctx.font='600 10px "IBM Plex Mono",monospace'; ctx.fillStyle=color;
+      ctx.textBaseline="top"; ctx.textAlign="center";
+      var tw=ctx.measureText(label).width;
+      ctx.fillText(label,Math.min(Math.max(xx,padL+tw/2+2),padL+iw-tw/2-2),top);
+    }
+  }
+  if(isFinite(m.beN)) vline(m.beN,cCost,[5,4],"兩平 "+Math.ceil(m.beN)+" 家",padT+2);
+  if(m.N>0) vline(m.N,"#ffffff",[],"目前新增 "+qty(m.N)+" 家",padT+16);
+  if(isFinite(m.beN)&&m.beN<=xMax){
+    ctx.fillStyle=cCost; ctx.strokeStyle=cSurf; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.arc(X(m.beN),Y(C(m.beN)),5,0,Math.PI*2); ctx.fill(); ctx.stroke();
+  }
+  view={padL:padL,padT:padT,iw:iw,ih:ih,xMax:xMax,X:X,Y:Y,R:R,C:C};
+
+  if(hoverX!=null){
+    var hn=(hoverX-padL)/iw*xMax;
+    if(hn>=0&&hn<=xMax){
+      var hx=Math.round(X(hn))+.5;
+      ctx.save(); ctx.strokeStyle="rgba(255,255,255,.3)"; ctx.lineWidth=1;
+      ctx.beginPath(); ctx.moveTo(hx,padT); ctx.lineTo(hx,padT+ih); ctx.stroke(); ctx.restore();
+      [[R,cRev],[C,cCost]].forEach(function(a){
+        ctx.fillStyle=a[1]; ctx.strokeStyle=cSurf; ctx.lineWidth=2;
+        ctx.beginPath(); ctx.arc(X(hn),Y(a[0](hn)),4.5,0,Math.PI*2); ctx.fill(); ctx.stroke();
+      });
+    }
+  }
+}
+
+function showTip(cx){
+  if(!view) return;
+  var hn=(cx-view.padL)/view.iw*view.xMax;
+  if(hn<0||hn>view.xMax){ hideTip(); return; }
+  var r=view.R(hn),c=view.C(hn),pf=r-c;
+  tip.innerHTML="<div class='th'>"+qty(hn)+" 家新店</div>"+
+    "<div class='tr'><span class='tk'>月營收</span><span class='tv r'>"+nt(r)+"</span></div>"+
+    "<div class='tr'><span class='tk'>總成本</span><span class='tv p'>"+nt(c)+"</span></div>"+
+    "<div class='tr'><span class='tk'>月利潤</span><span class='tv "+(pf>=0?"":"n")+"'>"+nt(pf)+"</span></div>";
+  tip.classList.add("on"); tip.setAttribute("aria-hidden","false");
+  var box=cv.parentElement.getBoundingClientRect(),tw=tip.offsetWidth;
+  var left=cx+16; if(left+tw>box.width-6) left=cx-tw-16;
+  tip.style.left=Math.max(6,left)+"px"; tip.style.top=(view.padT+10)+"px";
+}
+function hideTip(){ tip.classList.remove("on"); tip.setAttribute("aria-hidden","true"); }
+
+
+/* ── 每個欄位的獨立重置鈕 ── */
+function mountResets(){
+  KEYS.forEach(function(q){
+    var inp=el[q].n; if(!inp) return;
+    var b=document.createElement("button");
+    b.type="button"; b.className="rst"; b.id="rst-"+q;
+    b.textContent="↺";
+    var lab=document.querySelector('label[for="'+q+'-n"]');
+    b.setAttribute("aria-label",(lab?lab.textContent.trim():q)+" 重置為原值");
+    b.title="重置為原值 "+DEFAULT[q];
+    b.addEventListener("click",function(){ S[q]=DEFAULT[q]; update(); inp.focus(); });
+    var duo=inp.closest(".duo-c");
+    if(duo) duo.appendChild(b);
+    else {
+      var top=inp.closest(".ctl-top");
+      if(top) top.appendChild(b); else inp.parentNode.appendChild(b);
+    }
+  });
+}
+function syncResets(){
+  KEYS.forEach(function(q){
+    var b=document.getElementById("rst-"+q); if(!b) return;
+    b.classList.toggle("on", S[q]!==DEFAULT[q]);
+  });
+}
+
+function update(){
+  paint();
+  syncResets();
+  var m=model();
+  renderKPI(m); renderInsight(m); renderTables(m); renderDeltaTags(); renderCompare(); drawChart(m);
+  document.getElementById("f-hint").innerHTML = (S.pf>0&&S.nf>0)
+    ? "<b>"+qty(S.nf)+" 家</b>加購、每家 <b>"+nt(S.pf)+"</b>，月增 <b>"+nt(m.addon)+
+      "</b>（佔全部店家 "+(m.total>0?pct(S.nf/m.total):"—")+"）。"
+    : "<b>人數與價格預設皆為 0。</b>例如 LINE 社群加購模組——填進去就能看出它能補多少營收。";
+  document.getElementById("x-hint").innerHTML = S.x>0
+    ? "每多一家就多付一次，目前 <b>"+nt(m.varCost)+"／月</b>，兩平點被推高到 "+
+      (isFinite(m.beN)?qty(Math.ceil(m.beN)):"∞")+" 家。"
+    : "<b>預設 0。</b>隨客戶數增加的成本：人力、簡訊、金流手續費等。";
+}
+
+KEYS.forEach(function(q){
+  function set(v){ S[q]=Math.round(clampNum(parseFloat(v),LIMIT[q][0],LIMIT[q][1])); update(); }
+  el[q].r.addEventListener("input",function(){ set(this.value); });
+  el[q].n.addEventListener("input",function(){ if(this.value!=="") set(this.value); });
+  el[q].n.addEventListener("blur",function(){ if(this.value==="") update(); });
+});
+document.getElementById("reset").addEventListener("click",function(){
+  S=Object.assign({},DEFAULT);
+  KEYS.forEach(function(q){ el[q].r.max=el[q].r.getAttribute("max"); });
+  update();
+});
+cv.addEventListener("pointermove",function(e){
+  var r=cv.getBoundingClientRect(); hoverX=e.clientX-r.left;
+  showTip(hoverX); drawChart(model());
+});
+cv.addEventListener("pointerleave",function(){ hoverX=null; hideTip(); drawChart(model()); });
+var rt; window.addEventListener("resize",function(){
+  clearTimeout(rt); rt=setTimeout(function(){ drawChart(model()); },120);
+});
+mountResets();
+update();
+})();
+</script>
